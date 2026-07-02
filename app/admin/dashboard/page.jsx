@@ -661,6 +661,23 @@ function DashboardContent() {
     setShowInviteModal(true);
   };
 
+  const handleCopyInviteLink = (inv) => {
+    const origin = window.location.origin;
+    const magicLink = `${origin}/admin/convite?token=${inv.token}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(magicLink)
+        .then(() => {
+          showToastMsg("Link do convite copiado com sucesso!");
+        })
+        .catch((err) => {
+          console.error("Erro ao copiar link:", err);
+          showToastMsg("Não foi possível copiar o link.");
+        });
+    } else {
+      showToastMsg("Clipboard não suportado neste navegador.");
+    }
+  };
+
   const handleReviewParticipant = (participantId, newStatus) => {
     // Lock/Unlock the participant
     const updatedParticipants = (db.participants || []).map(p => {
@@ -1071,12 +1088,36 @@ function DashboardContent() {
                               <td className="py-4 px-3 sm:px-6 text-primary font-semibold hidden md:table-cell">{est.instagram || "-"}</td>
                               <td className="py-4 px-3 sm:px-6 hidden md:table-cell">
                                 <div className="space-y-2">
-                                  {est.branches && est.branches.map((branch, idx) => (
-                                    <div key={idx} className="text-xs border-l-2 border-primary/20 pl-2">
-                                      <p className="font-semibold text-ink/80 dark:text-white/80">{branch.address}</p>
-                                      <p className="text-[10px] text-ink/50 dark:text-white/50 whitespace-pre-wrap">{branch.hours}</p>
-                                    </div>
-                                  ))}
+                                  {est.branches && est.branches.map((branch, idx) => {
+                                    const isNewFormat = branch.openingHours && Array.isArray(branch.openingHours);
+                                    return (
+                                      <div key={idx} className="text-xs border-l-2 border-primary/20 pl-2 space-y-0.5">
+                                        <p className="font-semibold text-ink/80 dark:text-white/80">
+                                          {isNewFormat ? branch.name : branch.address}
+                                          {isNewFormat && branch.neighborhood && (
+                                            <span className="text-[10px] text-primary/80 ml-1">({branch.neighborhood})</span>
+                                          )}
+                                        </p>
+                                        {isNewFormat ? (
+                                          <div className="space-y-0.5 text-[10px] text-ink/50 dark:text-white/50">
+                                            {branch.openingHours.map((hour, hIdx) => (
+                                              <p key={hour.id || hIdx}>
+                                                <span className="font-medium">{hour.displayLabel}:</span>{' '}
+                                                {hour.closed ? (
+                                                  <span className="text-red-500 font-semibold">Fechado</span>
+                                                ) : (
+                                                  <span>{hour.opensAt} às {hour.closesAt}</span>
+                                                )}
+                                                {hour.note && <span className="italic ml-1">({hour.note})</span>}
+                                              </p>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          <p className="text-[10px] text-ink/50 dark:text-white/50 whitespace-pre-wrap">{branch.hours}</p>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
                                   {(!est.branches || est.branches.length === 0) && (
                                     <span className="text-xs text-ink/40 dark:text-white/40 italic">Nenhuma filial cadastrada</span>
                                   )}
@@ -1423,6 +1464,13 @@ function DashboardContent() {
                                     {inv.status !== 'Revogado' && (
                                       <>
                                         <button
+                                          onClick={(e) => { e.stopPropagation(); handleCopyInviteLink(inv); }}
+                                          className="p-1 text-ink/60 dark:text-white/60 hover:text-primary rounded hover:bg-ink/5 dark:hover:bg-white/5 transition-colors"
+                                          title="Copiar Link do Convite"
+                                        >
+                                          <span className="material-symbols-outlined text-base">content_copy</span>
+                                        </button>
+                                        <button
                                           onClick={(e) => { e.stopPropagation(); handleResendInvite(inv); }}
                                           className="p-1 text-primary hover:bg-primary/5 rounded"
                                           title="Reenviar Convite"
@@ -1469,6 +1517,13 @@ function DashboardContent() {
                                         {inv.status !== 'Revogado' ? (
                                           <div className="flex gap-2">
                                             <button
+                                              onClick={(e) => { e.stopPropagation(); handleCopyInviteLink(inv); }}
+                                              className="flex-grow py-2 border border-ink/10 dark:border-white/10 hover:bg-ink/5 dark:hover:bg-white/5 rounded-xl font-bold text-xs flex items-center justify-center gap-1 text-ink/80 dark:text-white/80"
+                                            >
+                                              <span className="material-symbols-outlined text-sm">content_copy</span>
+                                              <span>Copiar Link</span>
+                                            </button>
+                                            <button
                                               onClick={(e) => { e.stopPropagation(); handleResendInvite(inv); }}
                                               className="flex-grow py-2 bg-primary hover:opacity-90 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1"
                                             >
@@ -1480,7 +1535,7 @@ function DashboardContent() {
                                               className="flex-grow py-2 border border-red-500/20 text-red-500 hover:bg-red-500/5 rounded-xl font-bold text-xs flex items-center justify-center gap-1"
                                             >
                                               <span className="material-symbols-outlined text-sm">block</span>
-                                              <span>Revogar Link</span>
+                                              <span>Revogar</span>
                                             </button>
                                           </div>
                                         ) : (

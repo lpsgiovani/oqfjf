@@ -31,6 +31,7 @@ function ConviteContent() {
   const [instagram, setInstagram] = useState("");
   const [phone, setPhone] = useState("");
   const [branches, setBranches] = useState([]);
+  const [hasMultipleBranches, setHasMultipleBranches] = useState(false);
 
   const getContestConfig = () => {
     switch (contestKey) {
@@ -44,7 +45,6 @@ function ConviteContent() {
           primaryColor: "#0551a7",
           isSvg: true,
           dishLabel: "Nome da Sobremesa Concorrente",
-          dishPlaceholder: "Ex: Torta de Cacau com Avelã",
           descPlaceholder: "Descreva brevemente o que é a sobremesa e liste seus ingredientes principais de forma simples e direta."
         };
       case 'pedecafe':
@@ -193,6 +193,124 @@ function ConviteContent() {
     }
   }, [token]);
 
+  const normalizeBranch = (b) => {
+    const name = b.name || b.address || "Matriz";
+    let neighborhood = b.neighborhood || "";
+    if (!neighborhood && b.address) {
+      const parts = b.address.split('-');
+      if (parts.length > 1) {
+        neighborhood = parts[parts.length - 1].trim();
+      }
+    }
+
+    const DAYS_OF_WEEK = [
+      { day: 1, label: "Segunda-feira" },
+      { day: 2, label: "Terça-feira" },
+      { day: 3, label: "Quarta-feira" },
+      { day: 4, label: "Quinta-feira" },
+      { day: 5, label: "Sexta-feira" },
+      { day: 6, label: "Sábado" },
+      { day: 0, label: "Domingo" }
+    ];
+
+    let hoursList = [];
+    if (b.openingHours && Array.isArray(b.openingHours) && b.openingHours.some(h => h.dayOfWeek !== null)) {
+      // It already has structured dayOfWeek values. Ensure all 7 days exist.
+      hoursList = DAYS_OF_WEEK.map((d, dIdx) => {
+        const found = b.openingHours.find(h => h.dayOfWeek === d.day);
+        if (found) {
+          return {
+            id: found.id || `hour-${Date.now()}-${d.day}-${Math.random()}`,
+            dayOfWeek: d.day,
+            scheduleType: 'weekly',
+            displayLabel: d.label,
+            opensAt: found.opensAt || "12:00",
+            closesAt: found.closesAt || "22:00",
+            closed: !!found.closed,
+            note: found.note || "",
+            sortOrder: dIdx + 1
+          };
+        } else {
+          return {
+            id: `hour-${Date.now()}-${d.day}-${Math.random()}`,
+            dayOfWeek: d.day,
+            scheduleType: 'weekly',
+            displayLabel: d.label,
+            opensAt: "12:00",
+            closesAt: "22:00",
+            closed: false,
+            note: "",
+            sortOrder: dIdx + 1
+          };
+        }
+      });
+
+      // Keep exceptions (holidays, alternate)
+      const exceptions = b.openingHours.filter(h => h.dayOfWeek === null).map((h, eIdx) => ({
+        id: h.id || `hour-exc-${Date.now()}-${eIdx}-${Math.random()}`,
+        dayOfWeek: null,
+        scheduleType: h.scheduleType || 'holiday',
+        displayLabel: h.displayLabel || "Feriados",
+        opensAt: h.opensAt || "",
+        closesAt: h.closesAt || "",
+        closed: !!h.closed,
+        note: h.note || "",
+        sortOrder: 8 + eIdx
+      }));
+      hoursList = [...hoursList, ...exceptions];
+    } else {
+      // Legacy text-only or empty branch
+      const legacyText = b.hours || (b.openingHours && b.openingHours[0]?.displayLabel) || "Todos os dias: 14h às 22h";
+      const closedOnSundays = legacyText.toLowerCase().includes("seg a sáb") || legacyText.toLowerCase().includes("ter a sáb");
+      const closedOnMondays = legacyText.toLowerCase().includes("ter a dom") || legacyText.toLowerCase().includes("terça a domingo");
+
+      hoursList = DAYS_OF_WEEK.map((d, dIdx) => {
+        let isClosed = false;
+        if (d.day === 0 && closedOnSundays) isClosed = true;
+        if (d.day === 1 && closedOnMondays) isClosed = true;
+
+        return {
+          id: `hour-${Date.now()}-${d.day}-${Math.random()}`,
+          dayOfWeek: d.day,
+          scheduleType: 'weekly',
+          displayLabel: d.label,
+          opensAt: "14:00",
+          closesAt: "22:00",
+          closed: isClosed,
+          note: "",
+          sortOrder: dIdx + 1
+        };
+      });
+
+      // Include legacy text as general info note if present
+      if (b.hours) {
+        hoursList.push({
+          id: `hour-legacy-${Date.now()}-${Math.random()}`,
+          dayOfWeek: null,
+          scheduleType: 'alternate',
+          displayLabel: "Geral",
+          opensAt: null,
+          closesAt: null,
+          closed: false,
+          note: b.hours,
+          sortOrder: 8
+        });
+      }
+    }
+
+    return {
+      id: b.id || `branch-${Date.now()}-${Math.random()}`,
+      name: name,
+      neighborhood: neighborhood,
+      active: b.active !== undefined ? b.active : true,
+      selected: b.selected !== undefined ? b.selected : true,
+      quickOpensAt: b.quickOpensAt || "12:00",
+      quickClosesAt: b.quickClosesAt || "22:00",
+      openingHours: hoursList,
+      isPreFilled: !!b.id
+    };
+  };
+
   const loadParticipantIntoForm = (part, place) => {
     setName(part.name || invite?.companyName || place?.name || "");
     setDishName(part.dishName || "");
@@ -200,19 +318,21 @@ function ConviteContent() {
     setInstagram(part.instagram || "");
     setPhone(part.phone || "");
 
-    // Set branches - pre-check participating ones
     const placeBranches = place?.branches || [];
     const partBranches = part.branches || [];
+    const sourceBranches = placeBranches.length > 0 ? placeBranches : partBranches;
 
-    const mappedBranches = placeBranches.map(pb => {
-      const activeBranch = partBranches.find(ab => ab.address === pb.address);
+    const mappedBranches = sourceBranches.map((pb) => {
+      const normalized = normalizeBranch(pb);
+      const isSel = partBranches.some(ab => (ab.name || ab.address) === (pb.name || pb.address));
       return {
-        address: pb.address,
-        hours: activeBranch ? activeBranch.hours : pb.hours,
-        selected: !!activeBranch
+        ...normalized,
+        selected: placeBranches.length > 0 ? isSel : true
       };
     });
+
     setBranches(mappedBranches);
+    setHasMultipleBranches(mappedBranches.length > 1);
   };
 
   const handleSelectPlace = () => {
@@ -295,7 +415,39 @@ function ConviteContent() {
   };
 
   const handleAddBranchField = () => {
-    setBranches([...branches, { address: "", hours: "", selected: true }]);
+    const DAYS_OF_WEEK = [
+      { day: 1, label: "Segunda-feira" },
+      { day: 2, label: "Terça-feira" },
+      { day: 3, label: "Quarta-feira" },
+      { day: 4, label: "Quinta-feira" },
+      { day: 5, label: "Sexta-feira" },
+      { day: 6, label: "Sábado" },
+      { day: 0, label: "Domingo" }
+    ];
+
+    setBranches([
+      ...branches,
+      {
+        id: `branch-${Date.now()}-${Math.random()}`,
+        name: "",
+        neighborhood: "",
+        active: true,
+        selected: true,
+        quickOpensAt: "12:00",
+        quickClosesAt: "22:00",
+        openingHours: DAYS_OF_WEEK.map((d, dIdx) => ({
+          id: `hour-${Date.now()}-${d.day}-${Math.random()}`,
+          dayOfWeek: d.day,
+          scheduleType: 'weekly',
+          displayLabel: d.label,
+          opensAt: "12:00",
+          closesAt: "22:00",
+          closed: false,
+          note: "",
+          sortOrder: dIdx + 1
+        }))
+      }
+    ]);
   };
 
   const handleRemoveBranchField = (index) => {
@@ -307,6 +459,117 @@ function ConviteContent() {
     setBranches(updated);
   };
 
+  const handleAddExceptionField = (branchIdx) => {
+    const updated = branches.map((b, i) => {
+      if (i === branchIdx) {
+        const nextOrder = b.openingHours.length + 1;
+        return {
+          ...b,
+          openingHours: [
+            ...b.openingHours,
+            {
+              id: `hour-exc-${Date.now()}-${Math.random()}`,
+              dayOfWeek: null,
+              scheduleType: 'holiday',
+              displayLabel: "Feriados",
+              opensAt: "12:00",
+              closesAt: "22:00",
+              closed: false,
+              note: "",
+              sortOrder: nextOrder
+            }
+          ]
+        };
+      }
+      return b;
+    });
+    setBranches(updated);
+  };
+
+  const handleRemoveHourField = (branchIdx, hourId) => {
+    const updated = branches.map((b, i) => {
+      if (i === branchIdx) {
+        const filteredHours = b.openingHours.filter((h) => h.id !== hourId).map((h, newIdx) => ({
+          ...h,
+          sortOrder: newIdx + 1
+        }));
+        return {
+          ...b,
+          openingHours: filteredHours
+        };
+      }
+      return b;
+    });
+    setBranches(updated);
+  };
+
+  const handleUpdateHourField = (branchIdx, hourIdx, field, value) => {
+    const updated = branches.map((b, bI) => {
+      if (bI === branchIdx) {
+        const updatedHours = b.openingHours.map((h, hI) => {
+          if (hI === hourIdx) {
+            return { ...h, [field]: value };
+          }
+          return h;
+        });
+        return { ...b, openingHours: updatedHours };
+      }
+      return b;
+    });
+    setBranches(updated);
+  };
+
+  const formatTimeInput = (value) => {
+    let cleaned = value.replace(/[^0-9]/g, '');
+    if (cleaned.length > 4) cleaned = cleaned.slice(0, 4);
+    if (cleaned.length > 2) {
+      return `${cleaned.slice(0, 2)}:${cleaned.slice(2)}`;
+    }
+    return cleaned;
+  };
+
+  const handleApplyQuickHours = (branchIdx, opensAt, closesAt, targetRange = 'all') => {
+    if (!opensAt || !closesAt) return;
+    const updated = branches.map((b, bI) => {
+      if (bI === branchIdx) {
+        const updatedHours = b.openingHours.map((h) => {
+          if (h.dayOfWeek !== null && !h.closed) {
+            const isWeekday = h.dayOfWeek >= 1 && h.dayOfWeek <= 5;
+            if (targetRange === 'all' || (targetRange === 'weekday' && isWeekday)) {
+              return {
+                ...h,
+                opensAt,
+                closesAt
+              };
+            }
+          }
+          return h;
+        });
+        return { ...b, openingHours: updatedHours };
+      }
+      return b;
+    });
+    setBranches(updated);
+  };
+
+  const handleToggleAllDays = (branchIdx, shouldOpen) => {
+    const updated = branches.map((b, bI) => {
+      if (bI === branchIdx) {
+        const updatedHours = b.openingHours.map((h) => {
+          if (h.dayOfWeek !== null) {
+            return {
+              ...h,
+              closed: !shouldOpen
+            };
+          }
+          return h;
+        });
+        return { ...b, openingHours: updatedHours };
+      }
+      return b;
+    });
+    setBranches(updated);
+  };
 
   const saveDraft = () => {
     if (!participant) return;
@@ -321,7 +584,22 @@ function ConviteContent() {
           desc,
           instagram,
           phone,
-          branches: branches.filter(b => b.selected).map(b => ({ address: b.address, hours: b.hours }))
+          branches: (hasMultipleBranches ? branches : branches.slice(0, 1)).map((b, bIdx) => ({
+            name: b.name || "Matriz",
+            neighborhood: b.neighborhood || "",
+            active: b.active !== undefined ? b.active : true,
+            sortOrder: b.sortOrder || (bIdx + 1),
+            openingHours: b.openingHours.map((h, hIdx) => ({
+              dayOfWeek: h.dayOfWeek !== null && h.dayOfWeek !== undefined && h.dayOfWeek !== "" ? parseInt(h.dayOfWeek) : null,
+              scheduleType: h.scheduleType || 'weekly',
+              displayLabel: h.displayLabel || "Comercial",
+              opensAt: h.opensAt || null,
+              closesAt: h.closesAt || null,
+              closed: !!h.closed,
+              note: h.note || null,
+              sortOrder: h.sortOrder || (hIdx + 1)
+            }))
+          }))
         };
       }
       return p;
@@ -334,7 +612,22 @@ function ConviteContent() {
       if (pl.id === participant.placeId) {
         return {
           ...pl,
-          branches: branches.map(b => ({ address: b.address, hours: b.hours }))
+          branches: (hasMultipleBranches ? branches : branches.slice(0, 1)).map((b, bIdx) => ({
+            name: b.name || "Matriz",
+            neighborhood: b.neighborhood || "",
+            active: b.active !== undefined ? b.active : true,
+            sortOrder: b.sortOrder || (bIdx + 1),
+            openingHours: b.openingHours.map((h, hIdx) => ({
+              dayOfWeek: h.dayOfWeek !== null && h.dayOfWeek !== undefined && h.dayOfWeek !== "" ? parseInt(h.dayOfWeek) : null,
+              scheduleType: h.scheduleType || 'weekly',
+              displayLabel: h.displayLabel || "Comercial",
+              opensAt: h.opensAt || null,
+              closesAt: h.closesAt || null,
+              closed: !!h.closed,
+              note: h.note || null,
+              sortOrder: h.sortOrder || (hIdx + 1)
+            }))
+          }))
         };
       }
       return pl;
@@ -363,7 +656,22 @@ function ConviteContent() {
           instagram,
           phone,
           status: "Submetido",
-          branches: branches.filter(b => b.selected).map(b => ({ address: b.address, hours: b.hours }))
+          branches: (hasMultipleBranches ? branches : branches.slice(0, 1)).map((b, bIdx) => ({
+            name: b.name || "Matriz",
+            neighborhood: b.neighborhood || "",
+            active: b.active !== undefined ? b.active : true,
+            sortOrder: b.sortOrder || (bIdx + 1),
+            openingHours: b.openingHours.map((h, hIdx) => ({
+              dayOfWeek: h.dayOfWeek !== null && h.dayOfWeek !== undefined && h.dayOfWeek !== "" ? parseInt(h.dayOfWeek) : null,
+              scheduleType: h.scheduleType || 'weekly',
+              displayLabel: h.displayLabel || "Comercial",
+              opensAt: h.opensAt || null,
+              closesAt: h.closesAt || null,
+              closed: !!h.closed,
+              note: h.note || null,
+              sortOrder: h.sortOrder || (hIdx + 1)
+            }))
+          }))
         };
       }
       return p;
@@ -623,7 +931,6 @@ function ConviteContent() {
                   disabled={isLocked}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex: Maria Cacau - Cascatinha"
                   className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-ink dark:text-white disabled:opacity-55"
                 />
               </div>
@@ -667,57 +974,301 @@ function ConviteContent() {
               </div>
 
               <div className="border-t border-ink/5 dark:border-white/5 pt-4">
-                <div className="mb-4">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-primary">Filiais Participantes</label>
+                <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-primary">Endereço e Horários de Funcionamento</label>
+                  {!isLocked && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="has-multiple-branches"
+                        checked={hasMultipleBranches}
+                        onChange={(e) => {
+                          setHasMultipleBranches(e.target.checked);
+                          if (!e.target.checked && branches.length > 1) {
+                            setBranches([branches[0]]);
+                          }
+                        }}
+                        className="rounded bg-ink/10 dark:bg-white/10 border-ink/20 dark:border-white/20 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
+                      />
+                      <label htmlFor="has-multiple-branches" className="text-xs font-bold text-ink/75 dark:text-white/70 select-none cursor-pointer">
+                        Possuo mais de uma filial participando
+                      </label>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-4">
                   {branches.map((branch, idx) => (
-                    <div key={idx} className="p-4 bg-ink/5 dark:bg-white/5 rounded-2xl border border-ink/10 dark:border-white/10 relative space-y-3">
-                      <div>
+                    <div key={branch.id || idx} className="p-5 bg-ink/5 dark:bg-white/5 rounded-2xl border border-ink/10 dark:border-white/10 relative space-y-4">
+
+
+
+                      {/* Branch Header Info */}
+                      <div className={hasMultipleBranches ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : "grid grid-cols-1 gap-4"}>
+                        {hasMultipleBranches && (
+                          <div>
+                            <label className="block text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Nome / Identificação da Filial</label>
+                            <input
+                              type="text"
+                              required
+                              disabled={isLocked}
+                              value={branch.name}
+                              onChange={(e) => handleUpdateBranchField(idx, 'name', e.target.value)}
+                              placeholder="Ex: Shopping Jardim Norte"
+                              className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white disabled:opacity-55"
+                            />
+                          </div>
+                        )}
                         <div>
-                          <label className="block text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Endereço da Filial #{idx + 1}</label>
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Endereço</label>
                           <input
                             type="text"
                             required
                             disabled={isLocked}
-                            value={branch.address}
-                            onChange={(e) => handleUpdateBranchField(idx, 'address', e.target.value)}
-                            className="w-full bg-transparent border-b border-ink/20 dark:border-white/20 py-1 text-sm focus:outline-none focus:border-primary text-ink dark:text-white disabled:opacity-55"
-                          />
-                        </div>
-                        <div className="mt-2.5">
-                          <label className="block text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Horário de Funcionamento</label>
-                          <textarea
-                            required
-                            rows="2"
-                            disabled={isLocked}
-                            value={branch.hours}
-                            onChange={(e) => handleUpdateBranchField(idx, 'hours', e.target.value)}
-                            placeholder="Ex:&#10;Seg a Sex: 14h às 22h&#10;Sáb e Dom: 10h às 19h"
-                            className="w-full bg-transparent border-b border-ink/20 dark:border-white/20 py-1 text-sm focus:outline-none focus:border-primary text-ink dark:text-white disabled:opacity-55 resize-none"
+                            value={branch.neighborhood}
+                            onChange={(e) => handleUpdateBranchField(idx, 'neighborhood', e.target.value)}
+                            placeholder="Ex: Av. Barão do Rio Branco, 2500 - Centro"
+                            className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white disabled:opacity-55"
                           />
                         </div>
                       </div>
 
+                      {/* Opening Hours Nested Section (7-Day Week Calendar & Exceptions) */}
+                      <div className="border-t border-ink/5 dark:border-white/5 pt-3 space-y-4">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-ink/50 dark:text-white/40">Dias de Funcionamento</span>
+                        </div>
+
+                        {/* Quick Filler Bar */}
+                        {!isLocked && (
+                          <div className="bg-primary/5 border border-primary/20 p-3 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-ink/75 dark:text-white/70">
+                              <div className="flex items-center gap-1">
+                                <span className="material-symbols-outlined text-primary text-sm">schedule</span>
+                                <span className="font-bold">Preenchimento Rápido:</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="text"
+                                  placeholder="12:00"
+                                  maxLength={5}
+                                  value={branch.quickOpensAt || ""}
+                                  onChange={(e) => handleUpdateBranchField(idx, 'quickOpensAt', formatTimeInput(e.target.value))}
+                                  className="bg-white dark:bg-zinc-800 border border-ink/10 dark:border-white/10 rounded px-2 py-1 w-16 text-center font-bold text-primary text-xs focus:ring-1 focus:ring-primary"
+                                />
+                                <span className="text-[10px] text-ink/40 dark:text-white/40 px-1 font-semibold">às</span>
+                                <input
+                                  type="text"
+                                  placeholder="22:00"
+                                  maxLength={5}
+                                  value={branch.quickClosesAt || ""}
+                                  onChange={(e) => handleUpdateBranchField(idx, 'quickClosesAt', formatTimeInput(e.target.value))}
+                                  className="bg-white dark:bg-zinc-800 border border-ink/10 dark:border-white/10 rounded px-2 py-1 w-16 text-center font-bold text-primary text-xs focus:ring-1 focus:ring-primary"
+                                />
+                              </div>
+                            </div>
+                            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                              <button
+                                type="button"
+                                onClick={() => handleApplyQuickHours(idx, branch.quickOpensAt || "12:00", branch.quickClosesAt || "22:00", 'weekday')}
+                                className="bg-primary/10 hover:bg-primary/20 text-primary font-bold py-2 md:py-1 px-3 rounded-lg transition-all text-xs md:text-[11px] whitespace-nowrap text-center border border-primary/20"
+                              >
+                                Aplicar Seg a Sex
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleApplyQuickHours(idx, branch.quickOpensAt || "12:00", branch.quickClosesAt || "22:00", 'all')}
+                                className="bg-primary text-white font-bold py-2 md:py-1 px-3 rounded-lg hover:opacity-90 shadow-sm transition-all text-xs md:text-[11px] whitespace-nowrap text-center"
+                              >
+                                Aplicar Todos os Dias
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 7 Days of the Week Base Grid */}
+                        <div className="space-y-2 border border-ink/5 dark:border-white/5 rounded-xl p-3 bg-ink/5 dark:bg-white/5">
+
+                          {branch.openingHours && branch.openingHours.filter(h => h.dayOfWeek !== null).map((hour) => {
+                            const hIdx = branch.openingHours.findIndex(x => x.id === hour.id);
+                            return (
+                              <div key={hour.id} className="flex items-center justify-between py-1.5 border-b border-ink/5 dark:border-white/5 last:border-b-0 gap-2">
+
+                                {/* Day Tag & Open Toggle */}
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    id={`closed-${idx}-${hIdx}`}
+                                    disabled={isLocked}
+                                    checked={!hour.closed} // Aberto = !closed
+                                    onChange={(e) => handleUpdateHourField(idx, hIdx, 'closed', !e.target.checked)}
+                                    className="rounded bg-ink/10 dark:bg-white/10 border-ink/20 dark:border-white/20 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
+                                  />
+                                  <label htmlFor={`closed-${idx}-${hIdx}`} className="text-xs font-bold text-ink dark:text-white select-none cursor-pointer">
+                                    {hour.displayLabel.split('-')[0]}
+                                  </label>
+                                </div>
+
+                                {/* Active Hours Inputs */}
+                                {!hour.closed ? (
+                                  <div className="flex items-center gap-1">
+                                    <input
+                                      type="text"
+                                      placeholder="12:00"
+                                      maxLength={5}
+                                      disabled={isLocked}
+                                      value={hour.opensAt || ""}
+                                      onChange={(e) => handleUpdateHourField(idx, hIdx, 'opensAt', formatTimeInput(e.target.value))}
+                                      className="bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-lg py-1 px-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white w-14 text-center font-medium"
+                                    />
+                                    <span className="text-[9px] text-ink/30 dark:text-white/30 font-semibold">às</span>
+                                    <input
+                                      type="text"
+                                      placeholder="22:00"
+                                      maxLength={5}
+                                      disabled={isLocked}
+                                      value={hour.closesAt || ""}
+                                      onChange={(e) => handleUpdateHourField(idx, hIdx, 'closesAt', formatTimeInput(e.target.value))}
+                                      className="bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-lg py-1 px-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white w-14 text-center font-medium"
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="py-0.5">
+                                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/10">Fechado</span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Special Exceptions List */}
+                        {branch.openingHours && branch.openingHours.some(h => h.dayOfWeek === null) && (
+                          <div className="space-y-3 pt-2">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-ink/45 dark:text-white/40 block">Horários Especiais e Exceções</span>
+                            <div className="space-y-3">
+                              {branch.openingHours.filter(h => h.dayOfWeek === null).map((hour) => {
+                                const hIdx = branch.openingHours.findIndex(x => x.id === hour.id);
+                                return (
+                                   <div key={hour.id} className="bg-ink/5 dark:bg-white/5 p-4 rounded-xl border border-ink/5 dark:border-white/5 space-y-3">
+                                     <div className="flex justify-between items-center pb-1 border-b border-ink/5 dark:border-white/5 mb-1">
+                                       <span className="text-[9px] font-bold text-ink/50 dark:text-white/50 uppercase tracking-wider">Configurar Exceção</span>
+                                       {!isLocked && (
+                                         <button
+                                           type="button"
+                                           onClick={() => handleRemoveHourField(idx, hour.id)}
+                                           className="text-red-500 hover:text-red-600 transition-colors flex items-center p-0.5 rounded-lg hover:bg-red-500/10"
+                                           title="Remover horário"
+                                         >
+                                           <span className="material-symbols-outlined text-sm">close</span>
+                                         </button>
+                                       )}
+                                     </div>
+                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                      <div>
+                                        <label className="block text-[8px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Rótulo / Descrição do Evento</label>
+                                        <input
+                                          type="text"
+                                          required
+                                          disabled={isLocked}
+                                          value={hour.displayLabel}
+                                          onChange={(e) => handleUpdateHourField(idx, hIdx, 'displayLabel', e.target.value)}
+                                          placeholder="Ex: Feriados ou Fim de Ano"
+                                          className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white disabled:opacity-55"
+                                        />
+                                      </div>
+                                      <div className="flex items-center gap-2 pt-4">
+                                        <input
+                                          type="checkbox"
+                                          id={`closed-${idx}-${hIdx}`}
+                                          disabled={isLocked}
+                                          checked={hour.closed}
+                                          onChange={(e) => handleUpdateHourField(idx, hIdx, 'closed', e.target.checked)}
+                                          className="rounded bg-ink/10 dark:bg-white/10 border-ink/20 dark:border-white/20 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
+                                        />
+                                        <label htmlFor={`closed-${idx}-${hIdx}`} className="text-xs text-ink/75 dark:text-white/70 select-none cursor-pointer">Fechado o dia todo</label>
+                                      </div>
+                                    </div>
+
+                                    {!hour.closed && (
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                          <label className="block text-[8px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Abertura</label>
+                                          <input
+                                            type="text"
+                                            placeholder="12:00"
+                                            maxLength={5}
+                                            disabled={isLocked}
+                                            value={hour.opensAt || ""}
+                                            onChange={(e) => handleUpdateHourField(idx, hIdx, 'opensAt', formatTimeInput(e.target.value))}
+                                            className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-1.5 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white text-center font-medium"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[8px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Fechamento</label>
+                                          <input
+                                            type="text"
+                                            placeholder="22:00"
+                                            maxLength={5}
+                                            disabled={isLocked}
+                                            value={hour.closesAt || ""}
+                                            onChange={(e) => handleUpdateHourField(idx, hIdx, 'closesAt', formatTimeInput(e.target.value))}
+                                            className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-1.5 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white text-center font-medium"
+                                          />
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    <div>
+                                      <label className="block text-[8px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 mb-1">Observação</label>
+                                      <input
+                                        type="text"
+                                        disabled={isLocked}
+                                        value={hour.note || ""}
+                                        onChange={(e) => handleUpdateHourField(idx, hIdx, 'note', e.target.value)}
+                                        placeholder="Ex: Sujeito a alteração"
+                                        className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary text-ink dark:text-white disabled:opacity-55"
+                                      />
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
                       {!isLocked && (
-                        <div className="flex justify-end pt-2 border-t border-ink/5 dark:border-white/5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-ink/5 dark:border-white/5">
                           <button
                             type="button"
-                            onClick={() => handleRemoveBranchField(idx)}
-                            className="text-xs font-semibold text-red-500 hover:text-red-600 flex items-center gap-1.5 transition-colors"
-                            title="Remover filial"
+                            onClick={() => handleAddExceptionField(idx)}
+                            className="text-xs font-semibold text-primary hover:opacity-80 flex items-center justify-center sm:justify-start gap-1.5 transition-colors py-1 sm:py-0"
+                            title="Adicionar horário especial ou feriado"
                           >
-                            <span className="material-symbols-outlined text-sm">delete</span>
-                            <span>Excluir Filial</span>
+                            <span className="material-symbols-outlined text-sm">add</span>
+                            <span>Adicionar Horário Especial / Feriado</span>
                           </button>
+                          {branch.isPreFilled ? (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveBranchField(idx)}
+                              className="text-xs font-semibold text-red-500 hover:text-red-600 flex items-center justify-center sm:justify-end gap-1.5 transition-colors py-1 sm:py-0"
+                              title="Remover filial"
+                            >
+                              <span className="material-symbols-outlined text-sm">delete</span>
+                              <span>Excluir Filial</span>
+                            </button>
+                          ) : (
+                            <div className="hidden sm:block" />
+                          )}
                         </div>
                       )}
                     </div>
                   ))}
                 </div>
 
-                {!isLocked && (
+                {!isLocked && hasMultipleBranches && (
                   <div className="pt-4 flex justify-start">
                     <button
                       type="button"
@@ -725,7 +1276,7 @@ function ConviteContent() {
                       className="py-2.5 px-4 bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 hover:bg-ink/10 dark:hover:bg-white/10 text-primary rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm"
                     >
                       <span className="material-symbols-outlined text-sm">add</span>
-                      <span>{branches.length === 0 ? "Adicionar Filial" : "Adicionar Outra Filial"}</span>
+                      <span>Adicionar Outra Filial</span>
                     </button>
                   </div>
                 )}
