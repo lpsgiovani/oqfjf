@@ -61,9 +61,9 @@ export default function AdminLogin() {
 
           <div className="relative z-10 p-12 max-w-xl text-center flex flex-col items-center">
             <img src="/assets/logo_oqfjf.svg" alt="O Que Fazer em JF Logo" className="h-24 w-auto drop-shadow-xl mb-8" />
-            <h1 className="text-4xl font-display text-ink dark:text-white mb-4 leading-tight tracking-wide transition-colors duration-500">Bem-vindo</h1>
+            <h1 className="text-4xl font-display text-ink dark:text-white mb-4 leading-tight tracking-wide transition-colors duration-500">Painel Administrativo</h1>
             <p className="text-lg text-ink/70 dark:text-white/70 font-title font-light transition-colors duration-500">
-              O painel de controle definitivo para gerenciar concursos, experiências e o coração de Juiz de Fora.
+              Bem-vindo(a) ao painel administrativo do O Que Fazer em JF! Faça login com suas credenciais para acessar e gerenciar as informações do portal.
             </p>
           </div>
 
@@ -98,7 +98,7 @@ export default function AdminLogin() {
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label htmlFor="email" className="block text-xs font-title font-semibold uppercase tracking-widest text-ink/80 dark:text-white/80 mb-2 transition-colors duration-500">E-mail Corporativo</label>
+                <label htmlFor="email" className="block text-xs font-title font-semibold uppercase tracking-widest text-ink/80 dark:text-white/80 mb-2 transition-colors duration-500">E-mail</label>
                 <div className="flex items-center bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-2xl px-4 py-4 focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent transition-all backdrop-blur-sm shadow-inner group">
                   <span className="material-symbols-outlined text-ink/40 dark:text-white/40 text-xl group-focus-within:text-primary transition-colors mr-3">mail</span>
                   <input
@@ -115,7 +115,7 @@ export default function AdminLogin() {
 
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label htmlFor="password" className="block text-xs font-title font-semibold uppercase tracking-widest text-ink/80 dark:text-white/80 transition-colors duration-500">Senha de Acesso</label>
+                  <label htmlFor="password" className="block text-xs font-title font-semibold uppercase tracking-widest text-ink/80 dark:text-white/80 transition-colors duration-500">Senha</label>
                   <a href="#" className="text-xs font-title text-primary hover:text-retro-teal transition-colors">Esqueceu sua senha?</a>
                 </div>
                 <div className="flex items-center bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-2xl px-4 py-4 focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent transition-all backdrop-blur-sm shadow-inner group">

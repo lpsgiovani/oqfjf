@@ -238,6 +238,13 @@ function DashboardContent() {
   const [expandedInviteId, setExpandedInviteId] = useState(null);
   const [expandedReviewId, setExpandedReviewId] = useState(null);
 
+  // Search filter for physical places
+  const [placeSearch, setPlaceSearch] = useState("");
+
+  // Review modal state
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewParticipantData, setReviewParticipantData] = useState(null);
+
   // Magic Link Invitation States
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteContactName, setInviteContactName] = useState("");
@@ -277,7 +284,14 @@ function DashboardContent() {
           score: est.score, scoresByCriteria: est.scoresByCriteria,
           votes: est.votes, status: "Aprovado", branches: est.branches || []
         }));
-        fresh[key].places = ests.map(est => ({ id: est.id, name: est.name, branches: est.branches || [] }));
+        fresh[key].places = ests.map(est => ({
+          id: est.id,
+          name: est.name,
+          instagram: est.instagram || "",
+          phone: est.phone || "",
+          active: true,
+          branches: est.branches || []
+        }));
         fresh[key].invites = [];
       });
       return fresh;
@@ -423,71 +437,138 @@ function DashboardContent() {
     }
   };
 
-  // Toggle establishment status
-  const handleToggleEstStatus = (id) => {
-    const updated = db.establishments.map(est => {
-      if (est.id === id) {
-        const nextStatus = est.status === "Ativo" ? "Inativo" : "Ativo";
-        showToastMsg(`Status alterado para ${nextStatus}!`);
-        return { ...est, status: nextStatus };
-      }
-      return est;
-    });
-    setDb({ ...db, establishments: updated });
+  const [modalType, setModalType] = useState("place"); // "place" | "participant"
+
+  // Toggle place/participant active status
+  const handleToggleEstStatus = (id, type = "place") => {
+    if (type === "place") {
+      const updated = (db.places || []).map(pl => {
+        if (pl.id === id) {
+          const nextActive = !pl.active;
+          showToastMsg(`Status alterado para ${nextActive ? "Ativo" : "Inativo"}!`);
+          return { ...pl, active: nextActive };
+        }
+        return pl;
+      });
+      updateDb({ ...db, places: updated });
+    } else {
+      const updated = (db.participants || []).map(p => {
+        if (p.id === id) {
+          const nextStatus = p.status === "Aprovado" ? "Inativo" : "Aprovado";
+          showToastMsg(`Status alterado para ${nextStatus}!`);
+          return { ...p, status: nextStatus };
+        }
+        return p;
+      });
+      updateDb({ ...db, participants: updated });
+    }
   };
 
   // Modal Submit (CRUD)
   const handleModalSubmit = (e) => {
     e.preventDefault();
-    if (modalData.id) {
-      // Edit
-      const updated = db.establishments.map(est => est.id === modalData.id ? { ...est, ...modalData } : est);
-      setDb({ ...db, establishments: updated });
-      showToastMsg("Estabelecimento updated!");
+    if (modalType === "place") {
+      if (modalData.id) {
+        // Edit place
+        const updated = (db.places || []).map(pl => pl.id === modalData.id ? {
+          ...pl,
+          name: modalData.name,
+          instagram: modalData.instagram,
+          phone: modalData.phone,
+          active: modalData.status === "Ativo",
+          branches: modalData.branches
+        } : pl);
+        updateDb({ ...db, places: updated });
+        showToastMsg("Estabelecimento atualizado com sucesso!");
+      } else {
+        // Add place
+        const newId = (db.places || []).length ? Math.max(...(db.places || []).map(p => p.id)) + 1 : Date.now();
+        const newPlace = {
+          id: newId,
+          name: modalData.name,
+          instagram: modalData.instagram,
+          phone: modalData.phone,
+          active: modalData.status === "Ativo",
+          branches: modalData.branches
+        };
+        updateDb({ ...db, places: [...(db.places || []), newPlace] });
+        showToastMsg("Estabelecimento cadastrado!");
+      }
     } else {
-      // Add
-      const newId = db.establishments.length ? Math.max(...db.establishments.map(e => e.id)) + 1 : 1;
-
-      // Initialize scoresByCriteria with mock averages
-      const scoresByCriteria = {};
-      theme.criteria.forEach(crit => {
-        scoresByCriteria[crit] = 0.0;
-      });
-
-      const newEst = {
-        id: newId,
-        name: modalData.name,
-        instagram: modalData.instagram,
-        dishName: modalData.dishName,
-        desc: modalData.desc,
-        score: 0.0,
-        scoresByCriteria,
-        votes: 0,
-        status: modalData.status,
-        phone: modalData.phone,
-        branches: modalData.branches
-      };
-      setDb({ ...db, establishments: [...db.establishments, newEst] });
-      showToastMsg("Estabelecimento cadastrado!");
+      // Participant CRUD
+      if (modalData.id) {
+        // Edit participant
+        const updated = (db.participants || []).map(p => p.id === modalData.id ? {
+          ...p,
+          name: modalData.name,
+          dishName: modalData.dishName,
+          desc: modalData.desc,
+          instagram: modalData.instagram,
+          phone: modalData.phone,
+          status: modalData.status,
+          branches: modalData.branches
+        } : p);
+        updateDb({ ...db, participants: updated });
+        showToastMsg("Participante atualizado com sucesso!");
+      } else {
+        // Add participant manually
+        const newId = (db.participants || []).length ? Math.max(...(db.participants || []).map(p => p.id)) + 1 : Date.now();
+        const scoresByCriteria = {};
+        theme.criteria.forEach(crit => {
+          scoresByCriteria[crit] = 0.0;
+        });
+        const newPart = {
+          id: newId,
+          placeId: modalData.placeId || Date.now(),
+          name: modalData.name,
+          dishName: modalData.dishName,
+          desc: modalData.desc,
+          instagram: modalData.instagram,
+          phone: modalData.phone,
+          score: 0.0,
+          scoresByCriteria,
+          votes: 0,
+          status: modalData.status || "Aprovado",
+          branches: modalData.branches
+        };
+        updateDb({ ...db, participants: [...(db.participants || []), newPart] });
+        showToastMsg("Participante cadastrado com sucesso!");
+      }
     }
     setModalOpen(false);
   };
 
-  const openEditModal = (est) => {
-    setModalData({
-      id: est.id,
-      name: est.name,
-      instagram: est.instagram || "",
-      dishName: est.dishName || "",
-      desc: est.desc,
-      phone: est.phone || "",
-      status: est.status,
-      branches: est.branches && est.branches.length > 0 ? est.branches : [{ address: "", hours: "" }]
-    });
+  const openEditModal = (item, type = "place") => {
+    setModalType(type);
+    if (type === "place") {
+      setModalData({
+        id: item.id,
+        name: item.name,
+        instagram: item.instagram || "",
+        dishName: "",
+        desc: "",
+        phone: item.phone || "",
+        status: item.active ? "Ativo" : "Inativo",
+        branches: item.branches && item.branches.length > 0 ? item.branches : [{ address: "", hours: "" }]
+      });
+    } else {
+      setModalData({
+        id: item.id,
+        placeId: item.placeId,
+        name: item.name,
+        instagram: item.instagram || "",
+        dishName: item.dishName || "",
+        desc: item.desc || "",
+        phone: item.phone || "",
+        status: item.status || "Aprovado",
+        branches: item.branches && item.branches.length > 0 ? item.branches : [{ address: "", hours: "" }]
+      });
+    }
     setModalOpen(true);
   };
 
-  const openAddModal = () => {
+  const openAddModal = (type = "place") => {
+    setModalType(type);
     setModalData({
       id: "",
       name: "",
@@ -499,6 +580,20 @@ function DashboardContent() {
       branches: [{ address: "", hours: "" }]
     });
     setModalOpen(true);
+  };
+
+  const handleDeletePlace = (id) => {
+    if (!confirm("Tem certeza que deseja excluir este estabelecimento da base permanente? Isso não pode ser desfeito.")) return;
+    const updated = (db.places || []).filter(pl => pl.id !== id);
+    updateDb({ ...db, places: updated });
+    showToastMsg("Estabelecimento excluído com sucesso!");
+  };
+
+  const handleDeleteParticipant = (id) => {
+    if (!confirm("Tem certeza que deseja remover este participante do concurso?")) return;
+    const updated = (db.participants || []).filter(p => p.id !== id);
+    updateDb({ ...db, participants: updated });
+    showToastMsg("Participante removido do concurso!");
   };
 
   // Branch CRUD helper actions
@@ -534,7 +629,24 @@ function DashboardContent() {
     );
   }
 
-  // Filter establishments (participants)
+  // Filter places (physical establishments)
+  const filteredPlaces = (db.places || []).filter(place => {
+    const matchesSearch = place.name.toLowerCase().includes(placeSearch.toLowerCase()) ||
+      (place.instagram && place.instagram.toLowerCase().includes(placeSearch.toLowerCase())) ||
+      (place.phone && place.phone.toLowerCase().includes(placeSearch.toLowerCase()));
+    return matchesSearch;
+  });
+
+  // Filter participants (active contest entries)
+  const filteredParticipants = (db.participants || []).filter(part => {
+    const matchesSearch = part.name.toLowerCase().includes(estSearch.toLowerCase()) ||
+      (part.dishName && part.dishName.toLowerCase().includes(estSearch.toLowerCase())) ||
+      (part.desc && part.desc.toLowerCase().includes(estSearch.toLowerCase()));
+    const matchesStatus = estStatusFilter === "all" || part.status === estStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  // Filter establishments (legacy fallback)
   const filteredEsts = (db.participants || db.establishments || []).filter(est => {
     const matchesSearch = est.name.toLowerCase().includes(estSearch.toLowerCase()) ||
       (est.dishName && est.dishName.toLowerCase().includes(estSearch.toLowerCase())) ||
@@ -699,8 +811,39 @@ function DashboardContent() {
       });
     }
 
-    updateDb({ ...db, participants: updatedParticipants, establishments: updatedParticipants, invites: updatedInvites });
-    showToastMsg(`Inscrição foi marcada como: ${newStatus === 'Aprovado' ? 'Aprovada (Travada)' : 'Ajustes Solicitados'}`);
+    // Sync to places database if approved
+    let updatedPlaces = db.places || [];
+    if (participantObj && newStatus === 'Aprovado') {
+      const placeIndex = updatedPlaces.findIndex(pl => pl.id === participantObj.placeId);
+      if (placeIndex > -1) {
+        updatedPlaces = updatedPlaces.map(pl => pl.id === participantObj.placeId ? {
+          ...pl,
+          name: participantObj.name,
+          instagram: participantObj.instagram || pl.instagram,
+          phone: participantObj.phone || pl.phone,
+          branches: participantObj.branches || pl.branches
+        } : pl);
+      } else {
+        const newPlace = {
+          id: participantObj.placeId,
+          name: participantObj.name,
+          instagram: participantObj.instagram || "",
+          phone: participantObj.phone || "",
+          active: true,
+          branches: participantObj.branches || []
+        };
+        updatedPlaces = [...updatedPlaces, newPlace];
+      }
+    }
+
+    updateDb({
+      ...db,
+      participants: updatedParticipants,
+      establishments: updatedParticipants,
+      invites: updatedInvites,
+      places: updatedPlaces
+    });
+    showToastMsg(`Inscrição foi marcada como: ${newStatus === 'Aprovado' ? 'Aprovada (Homologada)' : 'Ajustes Solicitados'}`);
   };
 
 
@@ -750,7 +893,11 @@ function DashboardContent() {
               </button>
               <button onClick={() => { setActiveTab("establishments"); setMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'establishments' ? 'bg-primary/10 text-primary' : 'text-ink/70 dark:text-white/70 hover:bg-ink/5 dark:hover:bg-white/5 hover:text-primary'}`}>
                 <span className="material-symbols-outlined text-lg">storefront</span>
-                <span>Estabelecimentos</span>
+                <span>Banco de Dados</span>
+              </button>
+              <button onClick={() => { setActiveTab("participants"); setMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'participants' ? 'bg-primary/10 text-primary' : 'text-ink/70 dark:text-white/70 hover:bg-ink/5 dark:hover:bg-white/5 hover:text-primary'}`}>
+                <span className="material-symbols-outlined text-lg">stars</span>
+                <span>Participantes</span>
               </button>
               <button onClick={() => { setActiveTab("invites"); setMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'invites' ? 'bg-primary/10 text-primary' : 'text-ink/70 dark:text-white/70 hover:bg-ink/5 dark:hover:bg-white/5 hover:text-primary'}`}>
                 <span className="material-symbols-outlined text-lg">mail</span>
@@ -1024,7 +1171,7 @@ function DashboardContent() {
               </section>
             )}
 
-            {/* TAB: Estabelecimentos (CRUD) */}
+            {/* TAB: Base de Estabelecimentos (Places CRUD) */}
             {activeTab === "establishments" && (
               <section className="space-y-8 animate-fadeIn">
                 {/* Search Filters & Action Bar */}
@@ -1033,14 +1180,14 @@ function DashboardContent() {
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-ink/40 dark:text-white/40 text-lg group-focus-within:text-primary transition-colors">search</span>
                     <input
                       type="text"
-                      placeholder="Buscar estabelecimento ou prato..."
-                      value={estSearch}
-                      onChange={(e) => setEstSearch(e.target.value)}
+                      placeholder="Buscar estabelecimento por nome..."
+                      value={placeSearch}
+                      onChange={(e) => setPlaceSearch(e.target.value)}
                       className="w-full pl-9 pr-4 py-2 bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-ink dark:text-white"
                     />
                   </div>
                   <button
-                    onClick={openAddModal}
+                    onClick={() => openAddModal("place")}
                     className="flex items-center justify-center gap-2 py-2.5 px-4 bg-primary hover:opacity-90 text-white text-sm font-semibold rounded-xl transition-all shadow-md w-full sm:w-auto shrink-0"
                   >
                     <span className="material-symbols-outlined text-lg">add</span>
@@ -1051,143 +1198,176 @@ function DashboardContent() {
                 {/* Establishments Table */}
                 <div className="border border-ink/5 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-white/5 shadow-sm">
                   <div className="overflow-x-auto custom-scrollbar">
-                    <table className="w-full text-left border-collapse table-auto md:table-fixed">
+                    <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-zinc-50 dark:bg-zinc-900/50 text-[10px] font-bold uppercase tracking-wider text-ink/50 dark:text-white/40 border-b border-ink/5 dark:border-white/5 transition-colors duration-500">
-                          <th className="py-4 px-3 sm:px-6 md:w-2/5">Estabelecimento & Prato</th>
-                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-1/5">Instagram</th>
-                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-1/5">Filiais & Horários</th>
-                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-24">Nota Média</th>
+                          <th className="py-4 px-3 sm:px-6 md:w-1/3">Estabelecimento</th>
+                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-1/6">Instagram</th>
+                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-1/6">WhatsApp</th>
+                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-1/4">Filiais Cadastradas</th>
                           <th className="py-4 px-3 sm:px-6 md:w-24">Status</th>
-                          <th className="py-4 px-3 sm:px-6 text-right hidden md:table-cell md:w-28">Ações</th>
+                          <th className="py-4 px-3 sm:px-6 text-right md:w-32">Ações</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-ink/5 dark:divide-white/5 text-sm transition-colors duration-500">
-                        {filteredEsts.map(est => (
-                          <React.Fragment key={est.id}>
-                            <tr
-                              onClick={() => {
-                                if (window.innerWidth < 768) {
-                                  setExpandedCrudEstId(expandedCrudEstId === est.id ? null : est.id);
-                                }
-                              }}
-                              className="hover:bg-zinc-50/50 dark:hover:bg-white/5 transition-colors cursor-pointer md:cursor-default"
-                            >
+                        {filteredPlaces.map(place => (
+                          <React.Fragment key={place.id}>
+                            <tr className="hover:bg-zinc-50/50 dark:hover:bg-white/5 transition-colors">
                               <td className="py-4 px-3 sm:px-6">
-                                <div>
-                                  <div className="flex items-center gap-1.5">
-                                    <p className="font-bold text-ink dark:text-white">{est.name}</p>
-                                    <span className={`material-symbols-outlined text-[16px] text-ink/40 dark:text-white/40 block md:hidden transition-transform duration-200 ${expandedCrudEstId === est.id ? 'rotate-180' : ''}`}>
-                                      keyboard_arrow_down
-                                    </span>
-                                  </div>
-                                  <p className="text-[10px] text-ink/40 dark:text-white/40 font-semibold uppercase tracking-wider mt-0.5">{est.dishName}</p>
-                                  <p className="text-xs text-ink/60 dark:text-white/60 font-light mt-1 max-w-xs truncate hidden md:block">{est.desc}</p>
-                                </div>
+                                <span className="font-bold text-ink dark:text-white">{place.name}</span>
                               </td>
-                              <td className="py-4 px-3 sm:px-6 text-primary font-semibold hidden md:table-cell">{est.instagram || "-"}</td>
+                              <td className="py-4 px-3 sm:px-6 text-primary font-semibold hidden md:table-cell">{place.instagram || "-"}</td>
+                              <td className="py-4 px-3 sm:px-6 text-ink/70 dark:text-white/70 hidden md:table-cell">{place.phone || "-"}</td>
                               <td className="py-4 px-3 sm:px-6 hidden md:table-cell">
-                                <div className="space-y-2">
-                                  {est.branches && est.branches.map((branch, idx) => {
-                                    const isNewFormat = branch.openingHours && Array.isArray(branch.openingHours);
-                                    return (
-                                      <div key={idx} className="text-xs border-l-2 border-primary/20 pl-2 space-y-0.5">
-                                        <p className="font-semibold text-ink/80 dark:text-white/80">
-                                          {isNewFormat ? branch.name : branch.address}
-                                          {isNewFormat && branch.neighborhood && (
-                                            <span className="text-[10px] text-primary/80 ml-1">({branch.neighborhood})</span>
-                                          )}
-                                        </p>
-                                        {isNewFormat ? (
-                                          <div className="space-y-0.5 text-[10px] text-ink/50 dark:text-white/50">
-                                            {branch.openingHours.map((hour, hIdx) => (
-                                              <p key={hour.id || hIdx}>
-                                                <span className="font-medium">{hour.displayLabel}:</span>{' '}
-                                                {hour.closed ? (
-                                                  <span className="text-red-500 font-semibold">Fechado</span>
-                                                ) : (
-                                                  <span>{hour.opensAt} às {hour.closesAt}</span>
-                                                )}
-                                                {hour.note && <span className="italic ml-1">({hour.note})</span>}
-                                              </p>
-                                            ))}
-                                          </div>
-                                        ) : (
-                                          <p className="text-[10px] text-ink/50 dark:text-white/50 whitespace-pre-wrap">{branch.hours}</p>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                  {(!est.branches || est.branches.length === 0) && (
-                                    <span className="text-xs text-ink/40 dark:text-white/40 italic">Nenhuma filial cadastrada</span>
+                                <div className="space-y-1">
+                                  {place.branches && place.branches.map((branch, idx) => (
+                                    <p key={idx} className="text-xs text-ink/75 dark:text-white/75 truncate border-l-2 border-primary/20 pl-2">
+                                      {branch.name || "Matriz"}{branch.neighborhood ? ` (${branch.neighborhood})` : branch.address ? ` - ${branch.address}` : ""}
+                                    </p>
+                                  ))}
+                                  {(!place.branches || place.branches.length === 0) && (
+                                    <span className="text-xs text-ink/40 dark:text-white/40 italic">Sem filiais</span>
                                   )}
                                 </div>
                               </td>
-                              <td className="py-4 px-3 sm:px-6 font-bold text-ink dark:text-white hidden md:table-cell">{est.score.toFixed(1)}</td>
                               <td className="py-4 px-3 sm:px-6">
-                                <span className={`text-[10px] font-bold border px-2.5 py-0.5 rounded-full ${est.status === "Ativo" ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20" : "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20"}`}>{est.status}</span>
+                                <span className={`text-[10px] font-bold border px-2.5 py-0.5 rounded-full ${place.active ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20" : "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20"}`}>
+                                  {place.active ? "Ativo" : "Inativo"}
+                                </span>
                               </td>
-                              <td className="py-4 px-3 sm:px-6 text-right space-x-1 whitespace-nowrap hidden md:table-cell">
-                                <button onClick={(e) => { e.stopPropagation(); openEditModal(est); }} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/10 text-ink/50 dark:text-white/50 hover:text-primary dark:hover:text-primary rounded-lg transition-colors" title="Editar">
+                              <td className="py-4 px-3 sm:px-6 text-right space-x-1 whitespace-nowrap">
+                                <button onClick={() => openEditModal(place, "place")} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/10 text-ink/50 dark:text-white/50 hover:text-primary dark:hover:text-primary rounded-lg transition-colors" title="Editar">
                                   <span className="material-symbols-outlined text-lg block">edit</span>
                                 </button>
-                                <button onClick={(e) => { e.stopPropagation(); handleToggleEstStatus(est.id); }} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/10 text-ink/50 dark:text-white/50 hover:text-primary dark:hover:text-primary rounded-lg transition-colors" title="Alternar status">
-                                  <span className="material-symbols-outlined text-lg block">{est.status === 'Ativo' ? 'visibility_off' : 'visibility'}</span>
+                                <button onClick={() => handleToggleEstStatus(place.id, "place")} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/10 text-ink/50 dark:text-white/50 hover:text-primary dark:hover:text-primary rounded-lg transition-colors" title="Alternar status">
+                                  <span className="material-symbols-outlined text-lg block">{place.active ? 'visibility_off' : 'visibility'}</span>
+                                </button>
+                                <button onClick={() => handleDeletePlace(place.id)} className="p-1.5 hover:bg-red-500/10 text-red-500 rounded-lg transition-colors" title="Excluir">
+                                  <span className="material-symbols-outlined text-lg block">delete</span>
                                 </button>
                               </td>
                             </tr>
-                            {expandedCrudEstId === est.id && (
-                              <tr className="md:hidden bg-zinc-50/45 dark:bg-white/5 transition-colors">
-                                <td colSpan={6} className="py-4 px-3 sm:px-6 space-y-4">
-                                  <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                      <span className="text-[10px] uppercase font-bold text-ink/40 dark:text-white/40 tracking-wider block">Instagram</span>
-                                      <span className="text-xs font-semibold text-primary">{est.instagram || "-"}</span>
-                                    </div>
-                                    <div>
-                                      <span className="text-[10px] uppercase font-bold text-ink/40 dark:text-white/40 tracking-wider block">Nota Média</span>
-                                      <span className="text-xs font-bold text-ink dark:text-white">{est.score.toFixed(1)} / 5.0</span>
-                                    </div>
-                                  </div>
-                                  <div className="border-t border-ink/5 dark:border-white/5 pt-2">
-                                    <span className="text-[10px] uppercase font-bold text-ink/40 dark:text-white/40 tracking-wider block">Descrição do Prato</span>
-                                    <p className="text-xs text-ink/75 dark:text-white/75 mt-0.5 whitespace-pre-wrap">{est.desc}</p>
-                                  </div>
-                                  <div>
-                                    <span className="text-[10px] uppercase font-bold text-ink/40 dark:text-white/40 tracking-wider block mb-1">Filiais & Horários</span>
-                                    <div className="space-y-2">
-                                      {est.branches && est.branches.map((branch, idx) => (
-                                        <div key={idx} className="text-xs border-l-2 border-primary/20 pl-2">
-                                          <p className="font-semibold text-ink/80 dark:text-white/80">{branch.address}</p>
-                                          <p className="text-[10px] text-ink/50 dark:text-white/50 whitespace-pre-wrap">{branch.hours}</p>
-                                        </div>
-                                      ))}
-                                      {(!est.branches || est.branches.length === 0) && (
-                                        <span className="text-xs text-ink/40 dark:text-white/40 italic">Nenhuma filial cadastrada</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <div className="flex justify-end gap-3 pt-2 border-t border-ink/5 dark:border-white/5">
-                                    <button
-                                      onClick={(e) => { e.stopPropagation(); openEditModal(est); }}
-                                      className="flex items-center gap-1.5 py-2 px-4 border border-ink/10 dark:border-white/10 rounded-xl text-xs font-semibold text-ink/75 dark:text-white/85 hover:bg-ink/5 dark:hover:bg-white/10 transition-all"
-                                    >
-                                      <span className="material-symbols-outlined text-sm">edit</span>
-                                      <span>Editar</span>
-                                    </button>
-                                    <button
-                                      onClick={(e) => { e.stopPropagation(); handleToggleEstStatus(est.id); }}
-                                      className={`flex items-center gap-1.5 py-2 px-4 border rounded-xl text-xs font-semibold transition-all ${est.status === 'Ativo' ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20' : 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20'}`}
-                                    >
-                                      <span className="material-symbols-outlined text-sm">{est.status === 'Ativo' ? 'visibility_off' : 'visibility'}</span>
-                                      <span>{est.status === 'Ativo' ? 'Desativar' : 'Ativar'}</span>
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
                           </React.Fragment>
                         ))}
+                        {filteredPlaces.length === 0 && (
+                          <tr>
+                            <td colSpan={6} className="py-8 text-center text-ink/40 dark:text-white/40 italic">
+                              Nenhum estabelecimento encontrado na base permanente.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* TAB: Participantes do Concurso */}
+            {activeTab === "participants" && (
+              <section className="space-y-8 animate-fadeIn">
+                {/* Search Filters & Action Bar */}
+                <div className="border border-ink/5 dark:border-white/10 p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-center justify-between bg-white dark:bg-white/5 shadow-sm">
+                  <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto flex-grow md:max-w-2xl">
+                    <div className="relative flex-grow">
+                      <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-ink/40 dark:text-white/40 text-lg">search</span>
+                      <input
+                        type="text"
+                        placeholder="Buscar participante ou prato concorrente..."
+                        value={estSearch}
+                        onChange={(e) => setEstSearch(e.target.value)}
+                        className="w-full pl-9 pr-4 py-2 bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-ink dark:text-white"
+                      />
+                    </div>
+                    <select
+                      value={estStatusFilter}
+                      onChange={(e) => setEstStatusFilter(e.target.value)}
+                      className="bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-ink dark:text-white sm:w-44"
+                    >
+                      <option className="bg-white dark:bg-zinc-900 text-ink dark:text-white" value="all">Todos os Status</option>
+                      <option className="bg-white dark:bg-zinc-900 text-ink dark:text-white" value="Aprovado">Aprovado</option>
+                      <option className="bg-white dark:bg-zinc-900 text-ink dark:text-white" value="Submetido">Submetido (Aguardando)</option>
+                      <option className="bg-white dark:bg-zinc-900 text-ink dark:text-white" value="Ajustes">Ajustes Solicitados</option>
+                      <option className="bg-white dark:bg-zinc-900 text-ink dark:text-white" value="Rascunho">Rascunho</option>
+                      <option className="bg-white dark:bg-zinc-900 text-ink dark:text-white" value="Inativo">Inativo</option>
+                    </select>
+                  </div>
+                  <button
+                    onClick={() => openAddModal("participant")}
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 bg-primary hover:opacity-90 text-white text-sm font-semibold rounded-xl transition-all shadow-md w-full md:w-auto shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-lg">add</span>
+                    <span>Novo Participante</span>
+                  </button>
+                </div>
+
+                {/* Participants Table */}
+                <div className="border border-ink/5 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-white/5 shadow-sm">
+                  <div className="overflow-x-auto custom-scrollbar">
+                    <table className="w-full text-left border-collapse table-auto md:table-fixed">
+                      <thead>
+                        <tr className="bg-zinc-50 dark:bg-zinc-900/50 text-[10px] font-bold uppercase tracking-wider text-ink/50 dark:text-white/40 border-b border-ink/5 dark:border-white/5 transition-colors duration-500">
+                          <th className="py-4 px-3 sm:px-6 md:w-1/3">Participante & Prato</th>
+                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-1/6">Instagram</th>
+                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-20">Votos</th>
+                          <th className="py-4 px-3 sm:px-6 hidden md:table-cell md:w-24">Nota Média</th>
+                          <th className="py-4 px-3 sm:px-6 md:w-28">Status</th>
+                          <th className="py-4 px-3 sm:px-6 text-right md:w-36">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-ink/5 dark:divide-white/5 text-sm transition-colors duration-500">
+                        {filteredParticipants.map(part => (
+                          <React.Fragment key={part.id}>
+                            <tr className="hover:bg-zinc-50/50 dark:hover:bg-white/5 transition-colors">
+                              <td className="py-4 px-3 sm:px-6">
+                                <div>
+                                  <p className="font-bold text-ink dark:text-white">{part.name}</p>
+                                  {part.dishName && (
+                                    <p className="text-[10px] text-primary/80 font-bold uppercase tracking-wider mt-0.5">{part.dishName}</p>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-4 px-3 sm:px-6 text-primary font-semibold hidden md:table-cell">{part.instagram || "-"}</td>
+                              <td className="py-4 px-3 sm:px-6 hidden md:table-cell text-ink/60 dark:text-white/50 font-medium">{part.votes || 0}</td>
+                              <td className="py-4 px-3 sm:px-6 hidden md:table-cell font-bold text-ink dark:text-white">{part.score ? part.score.toFixed(1) : "0.0"}</td>
+                              <td className="py-4 px-3 sm:px-6">
+                                <span className={`text-[9px] font-bold border px-2.5 py-0.5 rounded-full ${part.status === "Aprovado" ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20" :
+                                  part.status === "Submetido" ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 animate-pulse" :
+                                    part.status === "Ajustes" ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20" :
+                                      "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20"
+                                  }`}>
+                                  {part.status}
+                                </span>
+                              </td>
+                              <td className="py-4 px-3 sm:px-6 text-right space-x-1.5 whitespace-nowrap">
+                                {(part.status === "Submetido" || part.status === "Ajustes") && (
+                                  <button
+                                    onClick={() => { setReviewParticipantData(part); setShowReviewModal(true); }}
+                                    className="py-1 px-2.5 bg-amber-500 hover:bg-amber-650 text-white rounded-lg font-bold text-[10px] shadow-sm"
+                                  >
+                                    Revisar
+                                  </button>
+                                )}
+                                <button onClick={() => openEditModal(part, "participant")} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/10 text-ink/50 dark:text-white/50 hover:text-primary dark:hover:text-primary rounded-lg transition-colors" title="Editar">
+                                  <span className="material-symbols-outlined text-lg block">edit</span>
+                                </button>
+                                <button onClick={() => handleToggleEstStatus(part.id, "participant")} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/10 text-ink/50 dark:text-white/50 hover:text-primary dark:hover:text-primary rounded-lg transition-colors" title="Alternar status">
+                                  <span className="material-symbols-outlined text-lg block">{part.status === 'Aprovado' ? 'visibility_off' : 'visibility'}</span>
+                                </button>
+                                <button onClick={() => handleDeleteParticipant(part.id)} className="p-1.5 hover:bg-red-500/10 text-red-500 rounded-lg transition-colors" title="Remover do concurso">
+                                  <span className="material-symbols-outlined text-lg block">delete</span>
+                                </button>
+                              </td>
+                            </tr>
+                          </React.Fragment>
+                        ))}
+                        {filteredParticipants.length === 0 && (
+                          <tr>
+                            <td colSpan={6} className="py-8 text-center text-ink/40 dark:text-white/40 italic">
+                              Nenhum participante correspondente ao filtro.
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -1736,29 +1916,33 @@ function DashboardContent() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink/60 dark:text-white/50 mb-1.5">Nome do Prato</label>
-                    <input
-                      type="text"
-                      required
-                      value={modalData.dishName}
-                      onChange={(e) => setModalData({ ...modalData, dishName: e.target.value })}
-                      placeholder="Nome da sobremesa, pizza ou café concorrente"
-                      className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-ink dark:text-white"
-                    />
-                  </div>
+                  {modalType !== "place" && (
+                    <>
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-ink/60 dark:text-white/50 mb-1.5">Nome do Prato</label>
+                        <input
+                          type="text"
+                          required
+                          value={modalData.dishName}
+                          onChange={(e) => setModalData({ ...modalData, dishName: e.target.value })}
+                          placeholder="Nome da sobremesa, pizza ou café concorrente"
+                          className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-ink dark:text-white"
+                        />
+                      </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink/60 dark:text-white/50 mb-1.5">Descrição do Prato</label>
-                    <textarea
-                      required
-                      value={modalData.desc}
-                      onChange={(e) => setModalData({ ...modalData, desc: e.target.value })}
-                      placeholder="Descreva brevemente o prato concorrente"
-                      rows="3"
-                      className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-ink dark:text-white resize-none"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-ink/60 dark:text-white/50 mb-1.5">Descrição do Prato</label>
+                        <textarea
+                          required
+                          value={modalData.desc}
+                          onChange={(e) => setModalData({ ...modalData, desc: e.target.value })}
+                          placeholder="Descreva brevemente o prato concorrente"
+                          rows="3"
+                          className="w-full bg-ink/5 dark:bg-white/5 border border-ink/10 dark:border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-ink dark:text-white resize-none"
+                        />
+                      </div>
+                    </>
+                  )}
 
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-ink/60 dark:text-white/50 mb-1.5">Status Inicial</label>
@@ -1886,26 +2070,126 @@ function DashboardContent() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Review/Homologation of Participant Submission */}
+        {showReviewModal && reviewParticipantData && (
+          <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+            <div className="w-full max-w-2xl relative">
+              <button
+                type="button"
+                onClick={() => { setShowReviewModal(false); setReviewParticipantData(null); }}
+                className="absolute -top-9 right-1 text-white/70 hover:text-white flex items-center gap-1 text-[11px] font-semibold bg-black/45 py-1 px-3 rounded-full hover:bg-black/60 transition-all cursor-pointer z-10"
+              >
+                <span className="material-symbols-outlined text-sm block">close</span>
+                <span>FECHAR</span>
+              </button>
+
+              <div className="bg-white dark:bg-zinc-900 rounded-3xl w-full shadow-2xl overflow-hidden animate-fadeIn max-h-[85vh] flex flex-col border border-ink/5 dark:border-white/10 text-ink dark:text-white">
+                <div className="absolute top-0 left-0 w-full h-1.5 bg-amber-500"></div>
+
+                <div className="p-6 border-b border-ink/5 dark:border-white/5 flex items-center gap-2">
+                  <span className="material-symbols-outlined text-amber-500 text-2xl">rate_review</span>
+                  <div>
+                    <h3 className="text-md font-bold uppercase tracking-wide">Revisar Inscrição</h3>
+                    <p className="text-[10px] text-ink/50 dark:text-white/50">Avalie os dados e as filiais enviados pelo participante.</p>
+                  </div>
+                </div>
+
+                <div className="p-6 overflow-y-auto custom-scrollbar space-y-6 flex-grow">
+                  {/* Grid 1: Basic Info */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="bg-ink/5 dark:bg-white/5 p-3 rounded-xl">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 block mb-0.5">Nome Comercial</span>
+                      <span className="text-sm font-semibold">{reviewParticipantData.name}</span>
+                    </div>
+                    <div className="bg-ink/5 dark:bg-white/5 p-3 rounded-xl">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 block mb-0.5">Contato / WhatsApp</span>
+                      <span className="text-sm font-semibold">{reviewParticipantData.phone || "-"}</span>
+                    </div>
+                    <div className="bg-ink/5 dark:bg-white/5 p-3 rounded-xl">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 block mb-0.5">Instagram</span>
+                      <span className="text-sm font-semibold text-primary">{reviewParticipantData.instagram || "-"}</span>
+                    </div>
+                    <div className="bg-ink/5 dark:bg-white/5 p-3 rounded-xl">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 block mb-0.5">Prato Concorrente</span>
+                      <span className="text-sm font-bold text-amber-600 dark:text-amber-400 italic">"{reviewParticipantData.dishName}"</span>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <div className="bg-ink/5 dark:bg-white/5 p-4 rounded-xl space-y-1">
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 block">Descrição do Prato / Combo</span>
+                    <p className="text-xs font-light leading-relaxed whitespace-pre-wrap">{reviewParticipantData.desc || "Sem descrição informada."}</p>
+                  </div>
+
+                  {/* Branches & Schedules */}
+                  <div className="space-y-3">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-ink/40 dark:text-white/40 block">Filiais & Horários Informados</span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {reviewParticipantData.branches && reviewParticipantData.branches.map((br, bIdx) => {
+                        const isNew = br.openingHours && Array.isArray(br.openingHours);
+                        return (
+                          <div key={bIdx} className="border border-ink/10 dark:border-white/10 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/50 space-y-3">
+                            <div className="border-b border-ink/5 dark:border-white/5 pb-2">
+                              <span className="text-[8px] font-bold text-primary uppercase tracking-wider block mb-0.5">Filial #{bIdx + 1}</span>
+                              <p className="text-xs font-bold">{isNew ? br.name : br.address}</p>
+                              {isNew && br.neighborhood && (
+                                <p className="text-[10px] text-ink/50 dark:text-white/50 mt-0.5">{br.neighborhood}</p>
+                              )}
+                            </div>
+                            <div className="space-y-1">
+                              {isNew ? (
+                                br.openingHours.map((hour, hIdx) => (
+                                  <div key={hIdx} className="flex justify-between items-center text-[10px] text-ink/70 dark:text-white/70">
+                                    <span className="font-semibold">{hour.displayLabel}:</span>
+                                    {hour.closed ? (
+                                      <span className="text-red-500 font-bold">Fechado</span>
+                                    ) : (
+                                      <span>{hour.opensAt} às {hour.closesAt}</span>
+                                    )}
+                                  </div>
+                                ))
+                              ) : (
+                                <p className="text-[10px] text-ink/60 dark:text-white/60 whitespace-pre-wrap leading-relaxed">{br.hours}</p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {(!reviewParticipantData.branches || reviewParticipantData.branches.length === 0) && (
+                        <p className="text-xs text-ink/40 dark:text-white/40 italic">Nenhuma filial cadastrada pelo participante.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-6 border-t border-ink/5 dark:border-white/5 bg-zinc-50 dark:bg-zinc-900/40 flex justify-end gap-3">
                   <button
+                    type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(decodeURIComponent(generatedInviteMsg));
-                      showToastMsg("Mensagem copiada para a área de transferência!");
+                      handleReviewParticipant(reviewParticipantData.id, 'Ajustes');
+                      setShowReviewModal(false);
+                      setReviewParticipantData(null);
                     }}
-                    className="py-2.5 px-4 border border-ink/10 dark:border-white/10 rounded-xl text-xs font-semibold hover:bg-ink/5 dark:hover:bg-white/10 transition-all text-center flex items-center justify-center gap-1"
+                    className="py-2 px-4 border border-red-500/20 text-red-500 hover:bg-red-500/5 rounded-xl text-xs font-semibold transition-all"
                   >
-                    <span className="material-symbols-outlined text-sm">content_copy</span>
-                    <span>Copiar Texto</span>
+                    Recusar & Pedir Ajustes
                   </button>
-                  <a
-                    href={`https://api.whatsapp.com/send?text=${generatedInviteMsg}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="py-2.5 px-4 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold rounded-xl transition-all shadow-md text-center flex items-center justify-center gap-1"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleReviewParticipant(reviewParticipantData.id, 'Aprovado');
+                      setShowReviewModal(false);
+                      setReviewParticipantData(null);
+                    }}
+                    className="py-2 px-5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-md transition-all"
                   >
-                    <span className="material-symbols-outlined text-sm">chat</span>
-                    <span>Enviar WhatsApp</span>
-                  </a>
+                    Aprovar Participante
+                  </button>
                 </div>
               </div>
             </div>
@@ -1936,7 +2220,14 @@ function DashboardContent() {
           className={`flex flex-col items-center justify-center flex-1 h-full gap-1 transition-all ${activeTab === 'establishments' ? 'text-primary' : 'text-ink/50 dark:text-white/40'}`}
         >
           <span className="material-symbols-outlined text-lg">storefront</span>
-          <span className="text-[9px] font-bold uppercase tracking-wider">Lojas</span>
+          <span className="text-[8px] font-bold uppercase tracking-wider">Estab.</span>
+        </button>
+        <button
+          onClick={() => setActiveTab("participants")}
+          className={`flex flex-col items-center justify-center flex-1 h-full gap-1 transition-all ${activeTab === 'participants' ? 'text-primary' : 'text-ink/50 dark:text-white/40'}`}
+        >
+          <span className="material-symbols-outlined text-lg">stars</span>
+          <span className="text-[8px] font-bold uppercase tracking-wider">Part.</span>
         </button>
         <button
           onClick={() => setActiveTab("votes")}

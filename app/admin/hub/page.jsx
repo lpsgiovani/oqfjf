@@ -76,8 +76,8 @@ export default function AdminHub() {
 
           {/* Welcome Section */}
           <div className="text-center mb-12 sm:mb-16">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-primary bg-primary/10 px-3.5 py-1.5 rounded-full">Painel Administrativo</span>
-            <h2 className="text-3xl sm:text-4xl font-display uppercase tracking-tight mt-6 text-ink dark:text-white transition-colors duration-500">Escolha o Concurso</h2>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-primary bg-primary/10 px-3.5 py-1.5 rounded-full">Bem Vindo (a), nome</span>
+            <h2 className="text-3xl sm:text-4xl font-display uppercase tracking-tight mt-6 text-ink dark:text-white transition-colors duration-500">Qual o concurso da vez?</h2>
           </div>
           {/* Contest Selector Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -158,7 +158,7 @@ export default function AdminHub() {
                     <span className="text-[10px] uppercase font-bold tracking-wider text-white/60 dark:text-white/40">Status</span>
                     <div className="flex items-center justify-center gap-1.5 mt-1.5">
                       <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                      <span className="text-xs font-bold text-amber-200 dark:text-amber-400">Planejado</span>
+                      <span className="text-xs font-bold text-amber-200 dark:text-amber-400">Planejando</span>
                     </div>
                   </div>
                 </div>
@@ -179,9 +179,7 @@ export default function AdminHub() {
           <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-ink/40 dark:text-white/40">
             <p>&copy; {new Date().getFullYear()} O Que Fazer em JF. Todos os direitos reservados.</p>
             <div className="flex gap-4">
-              <a href="#" className="hover:text-primary transition-colors">Privacidade</a>
-              <span>&bull;</span>
-              <span className="font-medium text-ink/60 dark:text-white/60">v1.2.0</span>
+              <span className="font-medium text-ink/60 dark:text-white/60">v1.0.0</span>
             </div>
           </div>
         </footer>
