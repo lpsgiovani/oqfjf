@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Bringbold';
+  src: url('/assets/Tipografia/Bringbold Nineties/Bringboldninetiesdemo-aY5Wa.otf') format('opentype'),
+       url('/assets/Tipografia/Bringbold Nineties/BringboldNinetiesDemo-E4O9r.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  /* Restrict to Basic Latin (no accents) so it falls back to Corben for á, é, ã, ç, etc. */
+  unicode-range: U+0020-007E, U+2018-201F;
+}
+
+body {
+  background-color: #FDFCFB;
+  background-image: radial-gradient(rgba(26, 26, 26, 0.05) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.font-headline {
+  text-transform: uppercase;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Admin Dashboard & Login Custom Styles */
+.admin-login-body {
+  background: linear-gradient(-45deg, #0551a7, #1e3a8a, #2d1a12, #0551a7);
+  background-size: 400% 400%;
+  animation: gradientBG 15s ease infinite;
+}
+
+@keyframes gradientBG {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.diamond-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M20 0 L40 20 L20 40 L0 20 Z' fill='rgba(255, 255, 255, 0.03)'/%3E%3C/svg%3E");
+  background-size: 40px 40px;
+}
+

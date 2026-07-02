@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Hub de Concursos - Admin</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png">
+    <link rel="manifest" href="assets/favicon/site.webmanifest">
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Outfit:wght@300;400;600;700&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        // Check authentication
+        if (localStorage.getItem('admin_logged_in') !== 'true') {
+            window.location.href = 'admin-login.html';
+        }
+
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "azul": "#0551a7",
+                        "rosa": "#f1c8df",
+                        "creme": "#efefef",
+                        "marrom": "#2d1a12",
+                    },
+                    fontFamily: {
+                        "slab": ["Staatliches", "sans-serif"],
+                        "body": ["Outfit", "sans-serif"],
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            background-color: #efefef;
+            background-image: radial-gradient(rgba(5, 81, 167, 0.05) 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(5, 81, 167, 0.08);
+        }
+
+        .contest-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .contest-card:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+    </style>
+</head>
+
+<body class="font-body text-marrom min-h-screen flex flex-col justify-between selection:bg-rosa selection:text-azul">
+
+    <!-- Header -->
+    <header class="glass-header sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-6 h-20 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <img src="assets/oqfjf_logo.svg" alt="O Que Fazer em JF Logo" class="h-10 w-auto">
+                <div class="h-6 w-px bg-marrom/10"></div>
+                <span class="text-sm font-semibold uppercase tracking-wider text-azul">Portal Admin</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <p class="text-xs text-marrom/50">Logado como</p>
+                    <p id="userEmail" class="text-xs font-semibold text-marrom">admin@oquefazeremjf.com.br</p>
+                </div>
+                <button onclick="logout()" class="flex items-center gap-1.5 py-2 px-3.5 bg-marrom/5 hover:bg-red-500/10 hover:text-red-600 rounded-xl text-xs font-semibold tracking-wide transition-colors">
+                    <span class="material-symbols-outlined text-sm">logout</span>
+                    <span>Sair</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-6 py-12 flex flex-col justify-center">
+        
+        <!-- Welcome Section -->
+        <div class="text-center mb-12 sm:mb-16">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-azul bg-azul/5 px-3.5 py-1.5 rounded-full">Painel Multi-Concursos</span>
+            <h2 class="text-4xl sm:text-5xl font-slab uppercase tracking-tight mt-4 text-marrom">Escolha o Concurso para Gerenciar</h2>
+            <p class="text-base text-marrom/60 max-w-xl mx-auto mt-3">Acesse painéis estatísticos, gerencie estabelecimentos cadastrados e audite a votação ativa de cada edição.</p>
+        </div>
+
+        <!-- Contest Selector Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            
+            <!-- Contest: Pé de Cacau -->
+            <div class="contest-card bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-xl flex flex-col justify-between border border-azul/5">
+                <div class="p-8">
+                    <!-- Brand Badge / Icon -->
+                    <div class="w-14 h-14 rounded-2xl bg-rosa/30 flex items-center justify-center text-marrom mb-6">
+                        <span class="material-symbols-outlined text-3xl">cookie</span>
+                    </div>
+                    
+                    <h3 class="text-2xl font-slab uppercase tracking-wider text-marrom mb-2">Pé de Cacau</h3>
+                    <p class="text-xs font-semibold tracking-wider uppercase text-azul mb-4">Edição Sobremesas</p>
+                    <p class="text-sm text-marrom/60 leading-relaxed mb-6">Administre as 26 cafeterias participantes, controle a moderação de votos das melhores sobremesas e visualize o ranking em tempo real.</p>
+                    
+                    <!-- Quick Stats Widget -->
+                    <div class="grid grid-cols-2 gap-4 border-t border-marrom/5 pt-5 text-left">
+                        <div>
+                            <span class="text-[10px] uppercase font-bold tracking-wider text-marrom/40">Votos Totais</span>
+                            <p class="text-lg font-bold text-marrom mt-0.5">8.492</p>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase font-bold tracking-wider text-marrom/40">Status</span>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                                <span class="text-xs font-semibold text-green-600">Ativo</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-6 bg-creme border-t border-marrom/5">
+                    <a href="admin-dashboard.html?contest=pedecacau" class="w-full bg-azul hover:bg-azul/90 text-white font-semibold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-2 group transition-all">
+                        <span>Acessar Painel</span>
+                        <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform text-lg">arrow_forward</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Contest: Massa a Massa -->
+            <div class="contest-card bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-xl flex flex-col justify-between border border-red-500/5">
+                <div class="p-8">
+                    <!-- Brand Badge / Icon -->
+                    <div class="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center text-red-600 mb-6">
+                        <span class="material-symbols-outlined text-3xl">local_pizza</span>
+                    </div>
+                    
+                    <h3 class="text-2xl font-slab uppercase tracking-wider text-marrom mb-2">Massa a Massa</h3>
+                    <p class="text-xs font-semibold tracking-wider uppercase text-red-600 mb-4">Edição Pizzarias</p>
+                    <p class="text-sm text-marrom/60 leading-relaxed mb-6">Gerencie estabelecimentos participantes, acompanhe a votação do público para as melhores pizzas e massas da cidade.</p>
+                    
+                    <!-- Quick Stats Widget -->
+                    <div class="grid grid-cols-2 gap-4 border-t border-marrom/5 pt-5 text-left">
+                        <div>
+                            <span class="text-[10px] uppercase font-bold tracking-wider text-marrom/40">Votos Totais</span>
+                            <p class="text-lg font-bold text-marrom mt-0.5">12.104</p>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase font-bold tracking-wider text-marrom/40">Status</span>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                                <span class="text-xs font-semibold text-slate-500">Concluído</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-6 bg-creme border-t border-marrom/5">
+                    <a href="admin-dashboard.html?contest=massamassa" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-2 group transition-all">
+                        <span>Acessar Painel</span>
+                        <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform text-lg">arrow_forward</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Contest: Pé de Café -->
+            <div class="contest-card bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-xl flex flex-col justify-between border border-amber-600/5">
+                <div class="p-8">
+                    <!-- Brand Badge / Icon -->
+                    <div class="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 mb-6">
+                        <span class="material-symbols-outlined text-3xl">coffee</span>
+                    </div>
+                    
+                    <h3 class="text-2xl font-slab uppercase tracking-wider text-marrom mb-2">Pé de Café</h3>
+                    <p class="text-xs font-semibold tracking-wider uppercase text-amber-700 mb-4">Edição Cafeterias</p>
+                    <p class="text-sm text-marrom/60 leading-relaxed mb-6">Controle as cafeterias cadastradas, audite os votos e notas de café coado, espresso e atendimento recebidos do público.</p>
+                    
+                    <!-- Quick Stats Widget -->
+                    <div class="grid grid-cols-2 gap-4 border-t border-marrom/5 pt-5 text-left">
+                        <div>
+                            <span class="text-[10px] uppercase font-bold tracking-wider text-marrom/40">Votos Totais</span>
+                            <p class="text-lg font-bold text-marrom mt-0.5">--</p>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase font-bold tracking-wider text-marrom/40">Status</span>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                <span class="text-xs font-semibold text-amber-600">Planejado</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-6 bg-creme border-t border-marrom/5">
+                    <a href="admin-dashboard.html?contest=pedecafe" class="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-2 group transition-all">
+                        <span>Acessar Painel</span>
+                        <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform text-lg">arrow_forward</span>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 border-t border-marrom/5 bg-white/40">
+        <div class="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-marrom/40">
+            <p>&copy; 2026 O Que Fazer em JF. Todos os direitos reservados.</p>
+            <div class="flex gap-4">
+                <a href="politica-privacidade.html" class="hover:text-azul transition-colors">Privacidade</a>
+                <span>&bull;</span>
+                <span class="font-medium text-marrom/60">v1.1.0</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Display email
+        const email = localStorage.getItem('admin_user') || 'admin@oquefazeremjf.com.br';
+        document.getElementById('userEmail').innerText = email;
+
+        function logout() {
+            localStorage.removeItem('admin_logged_in');
+            localStorage.removeItem('admin_user');
+            window.location.href = 'admin-login.html';
+        }
+    </script>
+</body>
+
+</html>

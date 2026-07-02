@@ -1,0 +1,22 @@
+{
+  "name": "admin-oquefazeremjf",
+  "version": "1.0.0",
+  "description": "Painel Administrativo do Ecossistema O Que Fazer em JF",
+  "scripts": {
+    "dev": "next dev -p 5180",
+    "build": "next build",
+    "start": "next start"
+  },
+  "devDependencies": {
+    "vite": "^8.1.0"
+  },
+  "dependencies": {
+    "@tailwindcss/forms": "^0.5.11",
+    "autoprefixer": "^10.5.2",
+    "next": "^16.2.10",
+    "postcss": "^8.5.16",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tailwindcss": "^3.4.15"
+  }
+}

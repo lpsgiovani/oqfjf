@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Painel Administrativo - Concursos JF</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png">
+    <link rel="manifest" href="assets/favicon/site.webmanifest">
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Outfit:wght@300;400;600;700&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        // Check auth
+        if (localStorage.getItem('admin_logged_in') !== 'true') {
+            window.location.href = 'admin-login.html';
+        }
+
+        // Get contest parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const contest = urlParams.get('contest') || 'pedecacau';
+
+        // Dynamic theme configurations
+        const themes = {
+            pedecacau: {
+                title: "Pé de Cacau",
+                subtitle: "Concurso de Sobremesas",
+                icon: "cookie",
+                primary: "#0551a7",
+                primaryHover: "#034085",
+                accent: "#f1c8df",
+                bgClass: "from-azul to-azul/90",
+                textClass: "text-azul",
+                borderClass: "border-azul",
+                badgeClass: "bg-rosa/30 text-azul",
+                focusRing: "focus:ring-azul",
+            },
+            massamassa: {
+                title: "Massa a Massa",
+                subtitle: "Concurso de Pizzarias",
+                icon: "local_pizza",
+                primary: "#dc2626",
+                primaryHover: "#b91c1c",
+                accent: "#fef08a",
+                bgClass: "from-red-600 to-red-800",
+                textClass: "text-red-600",
+                borderClass: "border-red-600",
+                badgeClass: "bg-yellow-100 text-red-700",
+                focusRing: "focus:ring-red-600",
+            },
+            pedecafe: {
+                title: "Pé de Café",
+                subtitle: "Concurso de Cafeterias",
+                icon: "coffee",
+                primary: "#b45309",
+                primaryHover: "#92400e",
+                accent: "#fef3c7",
+                bgClass: "from-amber-700 to-amber-900",
+                textClass: "text-amber-700",
+                borderClass: "border-amber-700",
+                badgeClass: "bg-amber-100 text-amber-900",
+                focusRing: "focus:ring-amber-700",
+            }
+        };
+
+        const activeTheme = themes[contest] || themes.pedecacau;
+
+        // Apply tailwind theme extension
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        themePrimary: activeTheme.primary,
+                        themePrimaryHover: activeTheme.primaryHover,
+                        themeAccent: activeTheme.accent,
+                        "azul": "#0551a7",
+                        "rosa": "#f1c8df",
+                        "creme": "#efefef",
+                        "marrom": "#2d1a12",
+                    },
+                    fontFamily: {
+                        "slab": ["Staatliches", "sans-serif"],
+                        "body": ["Outfit", "sans-serif"],
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 3px;
+        }
+        
+        .toast-enter {
+            animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(100%) scale(0.9); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+
+<body class="font-body text-marrom min-h-screen flex flex-col md:flex-row">
+
+    <!-- Mobile Navigation Bar -->
+    <div class="md:hidden flex items-center justify-between px-6 h-16 bg-white border-b border-slate-200 z-30 sticky top-0 shadow-sm">
+        <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-themePrimary" id="mobileLogoIcon">cookie</span>
+            <span class="font-slab text-lg uppercase tracking-wider text-marrom" id="mobileLogoTitle">Pé de Cacau</span>
+        </div>
+        <button id="mobileMenuBtn" class="p-2 text-marrom/70 hover:text-marrom focus:outline-none">
+            <span class="material-symbols-outlined text-2xl">menu</span>
+        </button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-slate-900 text-white z-40 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-300 flex flex-col justify-between border-r border-slate-800">
+        <div>
+            <!-- Sidebar Header / Logo -->
+            <div class="p-6 flex flex-col items-start gap-1 border-b border-slate-800">
+                <a href="admin-hub.html" class="flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white mb-4 uppercase tracking-widest transition-colors">
+                    <span class="material-symbols-outlined text-xs">arrow_back</span>
+                    <span>Voltar ao Hub</span>
+                </a>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center" id="sideIconBg">
+                        <span class="material-symbols-outlined text-white text-xl" id="sideLogoIcon">cookie</span>
+                    </div>
+                    <div>
+                        <h1 class="font-slab text-lg uppercase tracking-wider leading-none text-white" id="sideLogoTitle">Pé de Cacau</h1>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400" id="sideLogoSubtitle">Concurso</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="p-4 space-y-1.5" id="navLinks">
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-white/5 hover:text-white">
+                    <span class="material-symbols-outlined text-lg">dashboard</span>
+                    <span>Visão Geral</span>
+                </button>
+                <button onclick="switchTab('establishments')" id="btn-establishments" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-white/5 hover:text-white">
+                    <span class="material-symbols-outlined text-lg">storefront</span>
+                    <span>Estabelecimentos</span>
+                </button>
+                <button onclick="switchTab('votes')" id="btn-votes" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-white/5 hover:text-white">
+                    <span class="material-symbols-outlined text-lg">rule</span>
+                    <span>Auditoria de Votos</span>
+                </button>
+                <button onclick="switchTab('settings')" id="btn-settings" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-white/5 hover:text-white">
+                    <span class="material-symbols-outlined text-lg">settings</span>
+                    <span>Configurações</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-semibold text-slate-300 uppercase" id="avatarLetter">A</div>
+                <div class="flex-1 min-w-0">
+                    <p id="sideUserName" class="text-xs font-semibold truncate text-white">Administrador</p>
+                    <button onclick="logout()" class="text-[10px] text-red-400 hover:text-red-300 font-semibold uppercase tracking-wider transition-colors mt-0.5">Fazer Logout</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Overlay for mobile sidebar -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
+
+    <!-- Main Workspace Content -->
+    <div class="flex-grow flex flex-col min-w-0">
+        
+        <!-- Top Workspace Bar -->
+        <header class="h-20 bg-white border-b border-slate-200 px-6 sm:px-8 hidden md:flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Ecossistema OQFJF</span>
+                <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-sm font-semibold text-slate-700" id="topBarContest">Pé de Cacau</span>
+                    <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Painel Sincronizado</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Moderação ativa</span>
+                </div>
+                <div class="h-6 w-px bg-slate-200"></div>
+                <a href="index.html" target="_blank" class="flex items-center gap-1.5 text-xs font-semibold text-themePrimary hover:text-themePrimaryHover transition-colors">
+                    <span class="material-symbols-outlined text-sm">open_in_new</span>
+                    <span>Visualizar Site</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Workspace Container -->
+        <main class="flex-grow p-6 sm:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+            
+            <!-- Dynamic Tab: Visão Geral (Dashboard) -->
+            <section id="tabContent-dashboard" class="space-y-8 animate-fadeIn">
+                <!-- Welcome header -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-3xl font-slab uppercase tracking-tight text-marrom">Visão Geral</h2>
+                        <p class="text-sm text-slate-500 mt-1">Acompanhe as métricas de participação e desempenho em tempo real.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="refreshDashboard()" class="p-2.5 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition-colors shadow-sm">
+                            <span class="material-symbols-outlined text-lg block">refresh</span>
+                        </button>
+                        <button onclick="showToast('Dados exportados com sucesso!')" class="flex items-center gap-2 py-2.5 px-4 bg-themePrimary hover:bg-themePrimaryHover text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-themePrimary/10">
+                            <span class="material-symbols-outlined text-lg">download</span>
+                            <span>Exportar Relatório</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Grid Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-themePrimary"></div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total de Votos</span>
+                                <h3 class="text-3xl font-bold font-slab text-marrom mt-1.5" id="stat-totalVotes">8.492</h3>
+                                <p class="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-0.5">
+                                    <span class="material-symbols-outlined text-xs">trending_up</span>
+                                    <span>+14.2% esta semana</span>
+                                </p>
+                            </div>
+                            <span class="material-symbols-outlined text-themePrimary/20 text-4xl">how_to_vote</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Votos Auditados (Hoje)</span>
+                                <h3 class="text-3xl font-bold font-slab text-marrom mt-1.5" id="stat-todayVotes">342</h3>
+                                <p class="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-0.5">
+                                    <span class="material-symbols-outlined text-xs">done_all</span>
+                                    <span>98% válidos</span>
+                                </p>
+                            </div>
+                            <span class="material-symbols-outlined text-emerald-500/20 text-4xl">check_circle</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-amber-500"></div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Participantes Ativos</span>
+                                <h3 class="text-3xl font-bold font-slab text-marrom mt-1.5" id="stat-activeEst">26</h3>
+                                <p class="text-[11px] text-slate-500 mt-1">100% homologados</p>
+                            </div>
+                            <span class="material-symbols-outlined text-amber-500/20 text-4xl">storefront</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-purple-500"></div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Nota Média Geral</span>
+                                <h3 class="text-3xl font-bold font-slab text-marrom mt-1.5" id="stat-avgScore">4.7 / 5.0</h3>
+                                <p class="text-[11px] text-purple-600 font-semibold mt-1 flex items-center gap-0.5">
+                                    <span class="material-symbols-outlined text-xs">star</span>
+                                    <span>Alta aprovação</span>
+                                </p>
+                            </div>
+                            <span class="material-symbols-outlined text-purple-500/20 text-4xl">grade</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphs & Leaderboard Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Voting Activity Graph (Simulated with CSS) -->
+                    <div class="glass-card p-6 rounded-2xl lg:col-span-2 space-y-6">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h4 class="font-slab text-lg uppercase tracking-wide text-marrom">Atividade de Votação Recente</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">Distribuição do volume de votos nos últimos 5 dias.</p>
+                            </div>
+                            <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md uppercase tracking-wider">Diário</span>
+                        </div>
+
+                        <!-- Bar chart columns -->
+                        <div class="flex items-end justify-between h-48 pt-4 px-2 border-b border-slate-200">
+                            <!-- Day 1 -->
+                            <div class="flex flex-col items-center gap-2 w-12 group cursor-pointer">
+                                <div class="w-full bg-slate-100 group-hover:bg-themeAccent/40 rounded-t-lg h-24 transition-all relative flex flex-col justify-end">
+                                    <div class="bg-themePrimary/60 group-hover:bg-themePrimary rounded-t-lg h-12 w-full transition-all flex items-center justify-center">
+                                        <span class="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-white mb-2">120</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Seg</span>
+                            </div>
+                            <!-- Day 2 -->
+                            <div class="flex flex-col items-center gap-2 w-12 group cursor-pointer">
+                                <div class="w-full bg-slate-100 group-hover:bg-themeAccent/40 rounded-t-lg h-32 transition-all relative flex flex-col justify-end">
+                                    <div class="bg-themePrimary/60 group-hover:bg-themePrimary rounded-t-lg h-20 w-full transition-all flex items-center justify-center">
+                                        <span class="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-white mb-2">200</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Ter</span>
+                            </div>
+                            <!-- Day 3 -->
+                            <div class="flex flex-col items-center gap-2 w-12 group cursor-pointer">
+                                <div class="w-full bg-slate-100 group-hover:bg-themeAccent/40 rounded-t-lg h-36 transition-all relative flex flex-col justify-end">
+                                    <div class="bg-themePrimary/60 group-hover:bg-themePrimary rounded-t-lg h-24 w-full transition-all flex items-center justify-center">
+                                        <span class="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-white mb-2">240</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Qua</span>
+                            </div>
+                            <!-- Day 4 -->
+                            <div class="flex flex-col items-center gap-2 w-12 group cursor-pointer">
+                                <div class="w-full bg-slate-100 group-hover:bg-themeAccent/40 rounded-t-lg h-44 transition-all relative flex flex-col justify-end">
+                                    <div class="bg-themePrimary/60 group-hover:bg-themePrimary rounded-t-lg h-38 w-full transition-all flex items-center justify-center">
+                                        <span class="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-white mb-2">380</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Qui</span>
+                            </div>
+                            <!-- Day 5 (Today) -->
+                            <div class="flex flex-col items-center gap-2 w-12 group cursor-pointer">
+                                <div class="w-full bg-slate-100 group-hover:bg-themeAccent/40 rounded-t-lg h-48 transition-all relative flex flex-col justify-end">
+                                    <div class="bg-themePrimary rounded-t-lg h-42 w-full flex items-center justify-center animate-pulse">
+                                        <span class="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-white mb-2">420</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-bold text-themePrimary uppercase tracking-wide">Hoje</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ranking Preview Leaderboard -->
+                    <div class="glass-card p-6 rounded-2xl space-y-6">
+                        <div>
+                            <h4 class="font-slab text-lg uppercase tracking-wide text-marrom">Top Liderança</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Os 3 estabelecimentos mais votados até o momento.</p>
+                        </div>
+
+                        <div class="space-y-4" id="miniLeaderboard">
+                            <!-- JS loaded -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Tab: Gerenciamento de Estabelecimentos -->
+            <section id="tabContent-establishments" class="space-y-8 hidden animate-fadeIn">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-3xl font-slab uppercase tracking-tight text-marrom">Estabelecimentos Participantes</h2>
+                        <p class="text-sm text-slate-500 mt-1">Adicione, edite ou desative os participantes cadastrados no concurso.</p>
+                    </div>
+                    <button onclick="openEstablishmentModal()" class="flex items-center gap-2 py-2.5 px-4 bg-themePrimary hover:bg-themePrimaryHover text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-themePrimary/10">
+                        <span class="material-symbols-outlined text-lg">add</span>
+                        <span>Novo Estabelecimento</span>
+                    </button>
+                </div>
+
+                <!-- Filter / Search Header -->
+                <div class="glass-card p-4 rounded-2xl flex flex-col sm:flex-row gap-4 items-center justify-between">
+                    <div class="relative w-full sm:max-w-xs">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+                        <input type="text" id="estSearchInput" oninput="filterEstablishments()" placeholder="Buscar estabelecimento..."
+                            class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                    </div>
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <select id="estFilterStatus" onchange="filterEstablishments()" class="w-full sm:w-40 border border-slate-200 rounded-xl text-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                            <option value="all">Todos os Status</option>
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Desktop Table of Establishments -->
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                                    <th class="py-4 px-6">Estabelecimento</th>
+                                    <th class="py-4 px-6">Categoria/Sobremesa</th>
+                                    <th class="py-4 px-6">Média</th>
+                                    <th class="py-4 px-6">Votos</th>
+                                    <th class="py-4 px-6">Status</th>
+                                    <th class="py-4 px-6 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm" id="establishmentsTableBody">
+                                <!-- Loaded dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Tab: Auditoria de Votos -->
+            <section id="tabContent-votes" class="space-y-8 hidden animate-fadeIn">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-3xl font-slab uppercase tracking-tight text-marrom">Auditoria & Moderação</h2>
+                        <p class="text-sm text-slate-500 mt-1">Monitore e valide a legitimidade de cada voto submetido pelo público.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="approveAllSuspicious()" class="flex items-center gap-1.5 py-2 px-3 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-semibold transition-colors border border-emerald-200">
+                            <span class="material-symbols-outlined text-base">done_all</span>
+                            <span>Aprovar Suspeitos</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Votes Stats bar -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div class="bg-emerald-50/50 border border-emerald-100 p-5 rounded-2xl">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Votos Válidos</span>
+                        <p class="text-2xl font-bold font-slab text-emerald-800 mt-1" id="audit-validVotes">8.420</p>
+                    </div>
+                    <div class="bg-amber-50/50 border border-amber-100 p-5 rounded-2xl">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Suspeitos (Revisão)</span>
+                        <p class="text-2xl font-bold font-slab text-amber-800 mt-1" id="audit-suspiciousVotes">48</p>
+                    </div>
+                    <div class="bg-red-50/50 border border-red-100 p-5 rounded-2xl">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-red-700">Rejeitados/Fraudes</span>
+                        <p class="text-2xl font-bold font-slab text-red-800 mt-1" id="audit-rejectedVotes">24</p>
+                    </div>
+                </div>
+
+                <!-- Table of Recent Votes -->
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                                    <th class="py-4 px-6">Data/Hora</th>
+                                    <th class="py-4 px-6">Eleitor (IP/Dispositivo)</th>
+                                    <th class="py-4 px-6">Candidato Votado</th>
+                                    <th class="py-4 px-6">Notas dadas</th>
+                                    <th class="py-4 px-6">Status do Voto</th>
+                                    <th class="py-4 px-6 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm" id="votesTableBody">
+                                <!-- Loaded dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Tab: Configurações -->
+            <section id="tabContent-settings" class="space-y-8 hidden animate-fadeIn">
+                <div>
+                    <h2 class="text-3xl font-slab uppercase tracking-tight text-marrom">Configurações do Concurso</h2>
+                    <p class="text-sm text-slate-500 mt-1">Ajuste os parâmetros operacionais, prazos e regras do concurso atual.</p>
+                </div>
+
+                <div class="glass-card p-6 sm:p-8 rounded-2xl max-w-2xl">
+                    <form onsubmit="saveSettings(event)" class="space-y-6">
+                        <h3 class="text-lg font-semibold border-b border-slate-100 pb-3" id="settingsFormTitle">Parâmetros do Concurso</h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Data de Início</label>
+                                <input type="date" id="settings-startDate" value="2026-07-01"
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Data de Término</label>
+                                <input type="date" id="settings-endDate" value="2026-07-31"
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Método de Validação de Votos</label>
+                            <select id="settings-validationMethod" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                                <option value="ip_phone">Verificação por IP + Número de WhatsApp (SMS)</option>
+                                <option value="google">Autenticação com Google Account</option>
+                                <option value="simple">Apenas Restrição de IP local</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Limite de Votos (Por IP/Dia)</label>
+                                <input type="number" id="settings-voteLimit" value="3" min="1"
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Status do Concurso</label>
+                                <select id="settings-contestStatus" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                                    <option value="active">Ativo (Permitir votações públicas)</option>
+                                    <option value="disabled">Pausado temporariamente</option>
+                                    <option value="closed">Concluído (Bloquear e exibir resultados)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-3 border-t border-slate-100 pt-6">
+                            <button type="button" onclick="switchTab('dashboard')" class="py-2.5 px-5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancelar</button>
+                            <button type="submit" class="py-2.5 px-6 bg-themePrimary hover:bg-themePrimaryHover text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-themePrimary/10">Salvar Alterações</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Modal Form: Add/Edit Establishment -->
+    <div id="establishmentModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-lg shadow-2xl relative overflow-hidden animate-fadeIn max-h-[90vh] flex flex-col">
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-themePrimary"></div>
+            
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 id="modalTitle" class="text-xl font-slab uppercase tracking-wide text-marrom">Novo Estabelecimento</h3>
+                <button onclick="closeEstablishmentModal()" class="text-slate-400 hover:text-marrom">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <form id="establishmentForm" onsubmit="handleEstablishmentSubmit(event)" class="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-grow">
+                <input type="hidden" id="modal-est-id">
+                
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nome do Estabelecimento</label>
+                    <input type="text" id="modal-est-name" required placeholder="Ex: Café do Lado"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                </div>
+
+                <div>
+                    <label id="modal-desc-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Sobremesa Participante</label>
+                    <input type="text" id="modal-est-dessert" required placeholder="Ex: Torta Sublime de Cacau"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Telefone/WhatsApp</label>
+                        <input type="text" id="modal-est-phone" placeholder="(32) 99999-9999"
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Status Inicial</label>
+                        <select id="modal-est-status" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Endereço Completo</label>
+                    <input type="text" id="modal-est-address" placeholder="Rua São Mateus, 120 - São Mateus"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-themePrimary/20 focus:border-themePrimary">
+                </div>
+
+                <div class="flex justify-end gap-3 border-t border-slate-100 pt-5">
+                    <button type="button" onclick="closeEstablishmentModal()" class="py-2 px-4 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancelar</button>
+                    <button type="submit" class="py-2 px-5 bg-themePrimary hover:bg-themePrimaryHover text-white text-xs font-semibold rounded-xl transition-all shadow-md">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 hidden glass-card bg-slate-900 border-slate-800 text-white rounded-xl py-3 px-5 shadow-2xl flex items-center gap-3 toast-enter">
+        <span class="material-symbols-outlined text-emerald-400 text-xl" id="toastIcon">check_circle</span>
+        <span id="toastText" class="text-sm font-semibold tracking-wide">Mensagem de feedback</span>
+    </div>
+
+    <!-- Page Scripts -->
+    <script>
+        // Set user email and avatar
+        const email = localStorage.getItem('admin_user') || 'admin@oquefazeremjf.com.br';
+        document.getElementById('sideUserName').innerText = email;
+        document.getElementById('avatarLetter').innerText = email.charAt(0).toUpperCase();
+
+        // Mobile side menu actions
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.remove('hidden');
+        });
+
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        });
+
+        function logout() {
+            localStorage.removeItem('admin_logged_in');
+            localStorage.removeItem('admin_user');
+            window.location.href = 'admin-login.html';
+        }
+
+        // Apply Theme Visual Configurations on Load
+        document.getElementById('mobileLogoIcon').innerText = activeTheme.icon;
+        document.getElementById('mobileLogoTitle').innerText = activeTheme.title;
+        document.getElementById('mobileLogoIcon').className = `material-symbols-outlined text-[${activeTheme.primary}]`;
+
+        document.getElementById('sideLogoIcon').innerText = activeTheme.icon;
+        document.getElementById('sideLogoTitle').innerText = activeTheme.title;
+        document.getElementById('sideLogoSubtitle').innerText = activeTheme.subtitle;
+        document.getElementById('sideIconBg').style.backgroundColor = activeTheme.primary;
+
+        document.getElementById('topBarContest').innerText = activeTheme.title + ' — ' + activeTheme.subtitle;
+        document.getElementById('settingsFormTitle').innerText = 'Parâmetros do ' + activeTheme.title;
+        
+        if (contest === 'massamassa') {
+            document.getElementById('modal-desc-label').innerText = "Pizza Concorrente";
+            document.getElementById('modal-est-dessert').placeholder = "Ex: Pizza de Marguerita Especial";
+        } else if (contest === 'pedecafe') {
+            document.getElementById('modal-desc-label').innerText = "Café Concorrente / Destaque";
+            document.getElementById('modal-est-dessert').placeholder = "Ex: Espresso Gourmet com Creme de Avelã";
+        }
+
+        // Mock Database
+        let database = {
+            pedecacau: {
+                establishments: [
+                    { id: 1, name: "Maria Cacau", desc: "Grand Gateau de Cacau Belga", score: 4.9, votes: 940, status: "Ativo", phone: "(32) 99888-1111", address: "R. Manoel Bernardino, 22 - Passos" },
+                    { id: 2, name: "Doce Arte", desc: "Torta Suprema de Chocolate e Pistache", score: 4.8, votes: 890, status: "Ativo", phone: "(32) 99111-2222", address: "Av. Rio Branco, 2500 - Centro" },
+                    { id: 3, name: "ChocoLover", desc: "Taça de Ganache com Waffles", score: 4.7, votes: 852, status: "Ativo", phone: "(32) 99222-3333", address: "R. Morais e Castro, 105 - Alto dos Passos" },
+                    { id: 4, name: "Café du Centre", desc: "Croissant de Cacau com Amêndoas", score: 4.5, votes: 610, status: "Ativo", phone: "(32) 98888-4444", address: "R. Halfeld, 782 - Centro" },
+                    { id: 5, name: "Cacau & Cia", desc: "Brownie Cremoso com Doce de Leite", score: 4.2, votes: 412, status: "Inativo", phone: "(32) 98777-5555", address: "R. São Mateus, 620 - São Mateus" }
+                ],
+                votes: [
+                    { id: 101, time: "02/07/2026 10:31", user: "187.64.2.110 (User-Agent Chrome)", candidate: "Maria Cacau", ratings: "Sabor: 5.0 | Atend: 5.0", status: "Aprovado" },
+                    { id: 102, time: "02/07/2026 10:29", user: "201.24.50.8 (User-Agent Safari)", candidate: "Doce Arte", ratings: "Sabor: 4.5 | Atend: 5.0", status: "Aprovado" },
+                    { id: 103, time: "02/07/2026 10:25", user: "187.64.2.110 (Votos Duplicados)", candidate: "Maria Cacau", ratings: "Sabor: 5.0 | Atend: 5.0", status: "Suspeito" },
+                    { id: 104, time: "02/07/2026 10:22", user: "45.160.8.2 (Robô Automático)", candidate: "ChocoLover", ratings: "Sabor: 1.0 | Atend: 1.0", status: "Suspeito" },
+                    { id: 105, time: "02/07/2026 09:58", user: "179.182.4.9 (User-Agent Firefox)", candidate: "Café du Centre", ratings: "Sabor: 4.0 | Atend: 5.5", status: "Aprovado" }
+                ],
+                stats: { total: "8.492", today: "342", active: "26", avg: "4.7 / 5.0" }
+            },
+            massamassa: {
+                establishments: [
+                    { id: 1, name: "Forno D'Oro", desc: "Pizza Margherita com Borda recheada", score: 4.9, votes: 1240, status: "Ativo", phone: "(32) 99888-0000", address: "Av. Presidente Itamar Franco, 3000 - Cascatinha" },
+                    { id: 2, name: "Pizzaria da Serra", desc: "Pizza Calabresa Artesanal Defumada", score: 4.7, votes: 1120, status: "Ativo", phone: "(32) 99111-9999", address: "R. São Mateus, 800 - São Mateus" },
+                    { id: 3, name: "Napoli Mia", desc: "Pizza de Quatro Queijos com Mel de Trufa", score: 4.6, votes: 980, status: "Ativo", phone: "(32) 99222-8888", address: "Av. Deusdedit Salgado, 1200 - Teixeiras" }
+                ],
+                votes: [
+                    { id: 201, time: "02/07/2026 10:11", user: "189.23.14.92 (User-Agent Chrome)", candidate: "Forno D'Oro", ratings: "Sabor: 5.0 | Atend: 4.0", status: "Aprovado" },
+                    { id: 202, time: "02/07/2026 09:44", user: "200.12.82.10 (User-Agent Firefox)", candidate: "Pizzaria da Serra", ratings: "Sabor: 4.0 | Atend: 5.0", status: "Aprovado" }
+                ],
+                stats: { total: "12.104", today: "148", active: "18", avg: "4.6 / 5.0" }
+            },
+            pedecafe: {
+                establishments: [
+                    { id: 1, name: "Café das Araras", desc: "Espresso Gourmet Sul de Minas", score: 4.8, votes: 24, status: "Ativo", phone: "(32) 99999-7777", address: "R. Dom Viçoso, 56 - Passos" },
+                    { id: 2, name: "Grão e Cia", desc: "Café Coado V60 Origem Especial", score: 4.6, votes: 18, status: "Ativo", phone: "(32) 99888-6666", address: "Av. Rio Branco, 1800 - Centro" }
+                ],
+                votes: [
+                    { id: 301, time: "02/07/2026 10:15", user: "186.220.5.12 (User-Agent Chrome)", candidate: "Café das Araras", ratings: "Espresso: 5.0 | Coado: 4.5", status: "Aprovado" }
+                ],
+                stats: { total: "42", today: "6", active: "12", avg: "4.7 / 5.0" }
+            }
+        };
+
+        const activeData = database[contest] || database.pedecacau;
+
+        // Toast Helper
+        function showToast(text, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastText = document.getElementById('toastText');
+
+            toastText.innerText = text;
+            if (isSuccess) {
+                toastIcon.innerText = "check_circle";
+                toastIcon.className = "material-symbols-outlined text-emerald-400 text-xl";
+            } else {
+                toastIcon.innerText = "error";
+                toastIcon.className = "material-symbols-outlined text-red-400 text-xl";
+            }
+
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Tab Navigation switching
+        function switchTab(tabId) {
+            // Hide all tabs
+            ['dashboard', 'establishments', 'votes', 'settings'].forEach(id => {
+                document.getElementById(`tabContent-${id}`).classList.add('hidden');
+                
+                // Reset tab button style
+                const btn = document.getElementById(`btn-${id}`);
+                btn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-white/5 hover:text-white";
+            });
+
+            // Show active tab
+            document.getElementById(`tabContent-${tabId}`).classList.remove('hidden');
+            
+            // Set active tab button style
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.className = `w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-white bg-[${activeTheme.primary}]`;
+            activeBtn.style.backgroundColor = activeTheme.primary;
+
+            // Close mobile sidebar if open
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        }
+
+        // Start on dashboard tab
+        switchTab('dashboard');
+
+        // Render Dashboard Statistics
+        function renderDashboard() {
+            document.getElementById('stat-totalVotes').innerText = activeData.stats.total;
+            document.getElementById('stat-todayVotes').innerText = activeData.stats.today;
+            document.getElementById('stat-activeEst').innerText = activeData.stats.active;
+            document.getElementById('stat-avgScore').innerText = activeData.stats.avg;
+
+            // Render mini leaderboard
+            const miniLeaderboard = document.getElementById('miniLeaderboard');
+            miniLeaderboard.innerHTML = '';
+            
+            // Sort establishments by score * votes
+            const topEsts = [...activeData.establishments]
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 3);
+
+            topEsts.forEach((est, idx) => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100 rounded-xl transition-colors border border-slate-100";
+                
+                let medalColor = "text-slate-400";
+                if (idx === 0) medalColor = "text-amber-500";
+                if (idx === 1) medalColor = "text-slate-500";
+                if (idx === 2) medalColor = "text-amber-700";
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="material-symbols-outlined ${medalColor} font-bold">emoji_events</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold text-marrom truncate">${est.name}</p>
+                            <p class="text-[10px] text-slate-400 truncate">${est.desc}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs font-bold text-marrom">${est.score.toFixed(1)} / 5.0</p>
+                        <p class="text-[10px] text-slate-400">${est.votes} votos</p>
+                    </div>
+                `;
+                miniLeaderboard.appendChild(item);
+            });
+        }
+
+        function refreshDashboard() {
+            showToast("Dados atualizados!");
+            renderDashboard();
+        }
+
+        // Render Establishments List Table
+        function renderEstablishments() {
+            const tableBody = document.getElementById('establishmentsTableBody');
+            tableBody.innerHTML = '';
+
+            activeData.establishments.forEach(est => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/60 transition-colors";
+                tr.id = `est-row-${est.id}`;
+
+                const statusColor = est.status === "Ativo" ? "bg-green-50 text-green-700 border-green-200" : "bg-slate-100 text-slate-500 border-slate-200";
+
+                tr.innerHTML = `
+                    <td class="py-4 px-6 font-semibold text-slate-800">
+                        <div>
+                            <p class="text-sm font-semibold">${est.name}</p>
+                            <p class="text-[10px] text-slate-400 font-normal">${est.address}</p>
+                        </div>
+                    </td>
+                    <td class="py-4 px-6 text-slate-600">${est.desc}</td>
+                    <td class="py-4 px-6 font-bold text-slate-800">${est.score.toFixed(1)}</td>
+                    <td class="py-4 px-6 text-slate-500">${est.votes}</td>
+                    <td class="py-4 px-6">
+                        <span class="text-[11px] font-semibold border px-2 py-0.5 rounded-full ${statusColor}">${est.status}</span>
+                    </td>
+                    <td class="py-4 px-6 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="editEstablishment(${est.id})" class="p-1.5 hover:bg-slate-100 text-slate-500 hover:text-themePrimary rounded-lg transition-colors" title="Editar">
+                            <span class="material-symbols-outlined text-lg block">edit</span>
+                        </button>
+                        <button onclick="toggleEstablishmentStatus(${est.id})" class="p-1.5 hover:bg-slate-100 text-slate-500 hover:text-slate-800 rounded-lg transition-colors" title="Alternar status">
+                            <span class="material-symbols-outlined text-lg block">${est.status === 'Ativo' ? 'visibility_off' : 'visibility'}</span>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Search & Filter Establishments
+        function filterEstablishments() {
+            const query = document.getElementById('estSearchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('estFilterStatus').value;
+
+            activeData.establishments.forEach(est => {
+                const matchesSearch = est.name.toLowerCase().includes(query) || est.desc.toLowerCase().includes(query);
+                const matchesStatus = statusFilter === 'all' || est.status === statusFilter;
+                
+                const row = document.getElementById(`est-row-${est.id}`);
+                if (row) {
+                    if (matchesSearch && matchesStatus) {
+                        row.classList.remove('hidden');
+                    } else {
+                        row.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+        // Add / Edit Modal Actions
+        function openEstablishmentModal(id = null) {
+            const modal = document.getElementById('establishmentModal');
+            const form = document.getElementById('establishmentForm');
+            const title = document.getElementById('modalTitle');
+            
+            form.reset();
+            document.getElementById('modal-est-id').value = '';
+
+            if (id) {
+                // Edit mode
+                const est = activeData.establishments.find(e => e.id === id);
+                if (est) {
+                    title.innerText = "Editar Estabelecimento";
+                    document.getElementById('modal-est-id').value = est.id;
+                    document.getElementById('modal-est-name').value = est.name;
+                    document.getElementById('modal-est-dessert').value = est.desc;
+                    document.getElementById('modal-est-phone').value = est.phone || '';
+                    document.getElementById('modal-est-status').value = est.status;
+                    document.getElementById('modal-est-address').value = est.address || '';
+                }
+            } else {
+                title.innerText = "Novo Estabelecimento";
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeEstablishmentModal() {
+            document.getElementById('establishmentModal').classList.add('hidden');
+        }
+
+        function handleEstablishmentSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('modal-est-id').value;
+            const name = document.getElementById('modal-est-name').value.trim();
+            const desc = document.getElementById('modal-est-dessert').value.trim();
+            const phone = document.getElementById('modal-est-phone').value.trim();
+            const status = document.getElementById('modal-est-status').value;
+            const address = document.getElementById('modal-est-address').value.trim();
+
+            if (id) {
+                // Update
+                const est = activeData.establishments.find(e => e.id == id);
+                if (est) {
+                    est.name = name;
+                    est.desc = desc;
+                    est.phone = phone;
+                    est.status = status;
+                    est.address = address;
+                    showToast("Estabelecimento atualizado com sucesso!");
+                }
+            } else {
+                // Create new
+                const newId = activeData.establishments.length ? Math.max(...activeData.establishments.map(e => e.id)) + 1 : 1;
+                activeData.establishments.push({
+                    id: newId,
+                    name,
+                    desc,
+                    score: 0.0,
+                    votes: 0,
+                    status,
+                    phone,
+                    address
+                });
+                showToast("Estabelecimento cadastrado!");
+            }
+
+            closeEstablishmentModal();
+            renderEstablishments();
+            renderDashboard();
+        }
+
+        function editEstablishment(id) {
+            openEstablishmentModal(id);
+        }
+
+        function toggleEstablishmentStatus(id) {
+            const est = activeData.establishments.find(e => e.id === id);
+            if (est) {
+                est.status = est.status === "Ativo" ? "Inativo" : "Ativo";
+                showToast(`Status alterado para ${est.status}!`);
+                renderEstablishments();
+            }
+        }
+
+        // Render Votes Auditor table
+        function renderVotes() {
+            const tableBody = document.getElementById('votesTableBody');
+            tableBody.innerHTML = '';
+
+            let suspiciousCount = 0;
+            let rejectedCount = 0;
+            let validCount = 0;
+
+            activeData.votes.forEach(vote => {
+                if (vote.status === 'Suspeito') suspiciousCount++;
+                else if (vote.status === 'Rejeitado') rejectedCount++;
+                else validCount++;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/60 transition-colors";
+                tr.id = `vote-row-${vote.id}`;
+
+                let badgeColor = "bg-green-50 text-green-700 border-green-200";
+                if (vote.status === "Suspeito") badgeColor = "bg-amber-50 text-amber-700 border-amber-200 animate-pulse";
+                if (vote.status === "Rejeitado") badgeColor = "bg-red-50 text-red-700 border-red-200";
+
+                tr.innerHTML = `
+                    <td class="py-4 px-6 text-slate-500 text-xs">${vote.time}</td>
+                    <td class="py-4 px-6">
+                        <div class="text-xs">
+                            <p class="font-semibold text-slate-700">${vote.user}</p>
+                        </div>
+                    </td>
+                    <td class="py-4 px-6 text-slate-800 font-semibold text-xs">${vote.candidate}</td>
+                    <td class="py-4 px-6 text-slate-500 text-xs font-mono">${vote.ratings}</td>
+                    <td class="py-4 px-6">
+                        <span class="text-[11px] font-semibold border px-2 py-0.5 rounded-full ${badgeColor}" id="vote-badge-${vote.id}">${vote.status}</span>
+                    </td>
+                    <td class="py-4 px-6 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="moderateVote(${vote.id}, 'Aprovado')" class="p-1.5 hover:bg-emerald-50 text-slate-400 hover:text-emerald-600 rounded-lg transition-colors" title="Aprovar">
+                            <span class="material-symbols-outlined text-lg block">check</span>
+                        </button>
+                        <button onclick="moderateVote(${vote.id}, 'Rejeitado')" class="p-1.5 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-lg transition-colors" title="Bloquear / Rejeitar">
+                            <span class="material-symbols-outlined text-lg block">block</span>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            document.getElementById('audit-validVotes').innerText = activeData.stats.total; // Simulado
+            document.getElementById('audit-suspiciousVotes').innerText = suspiciousCount;
+            document.getElementById('audit-rejectedVotes').innerText = rejectedCount;
+        }
+
+        function moderateVote(id, newStatus) {
+            const vote = activeData.votes.find(v => v.id === id);
+            if (vote) {
+                vote.status = newStatus;
+                showToast(`Voto #${id} foi ${newStatus.toLowerCase()}!`);
+                renderVotes();
+            }
+        }
+
+        function approveAllSuspicious() {
+            let approvedCount = 0;
+            activeData.votes.forEach(v => {
+                if (v.status === 'Suspeito') {
+                    v.status = 'Aprovado';
+                    approvedCount++;
+                }
+            });
+
+            if (approvedCount > 0) {
+                showToast(`${approvedCount} votos aprovados com sucesso!`);
+                renderVotes();
+            } else {
+                showToast("Não há votos suspeitos para aprovar.", false);
+            }
+        }
+
+        // Save Settings Actions
+        function saveSettings(e) {
+            e.preventDefault();
+            showToast("Configurações salvas com sucesso!");
+        }
+
+        // Initial Data Render
+        renderDashboard();
+        renderEstablishments();
+        renderVotes();
+    </script>
+</body>
+
+</html>

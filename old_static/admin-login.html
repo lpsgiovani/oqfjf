@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Painel Administrativo - Login</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png">
+    <link rel="manifest" href="assets/favicon/site.webmanifest">
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Outfit:wght@300;400;600;700&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "azul": "#0551a7",
+                        "rosa": "#f1c8df",
+                        "creme": "#efefef",
+                        "marrom": "#2d1a12",
+                    },
+                    fontFamily: {
+                        "slab": ["Staatliches", "sans-serif"],
+                        "body": ["Outfit", "sans-serif"],
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(-45deg, #0551a7, #1e3a8a, #2d1a12, #0551a7);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .diamond-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M20 0 L40 20 L20 40 L0 20 Z' fill='rgba(255, 255, 255, 0.03)'/%3E%3C/svg%3E");
+            background-size: 40px 40px;
+        }
+    </style>
+</head>
+
+<body class="font-body text-white min-h-screen flex flex-col justify-between relative overflow-hidden">
+    <!-- Background overlay patterns -->
+    <div class="absolute inset-0 diamond-pattern pointer-events-none z-0"></div>
+
+    <!-- Circular glows -->
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-azul/30 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-rosa/20 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="relative z-10 p-6 flex justify-center sm:justify-start">
+        <a href="index.html" class="flex items-center gap-2 group transition-all duration-300">
+            <span class="material-symbols-outlined text-white/60 group-hover:text-rosa transition-colors">arrow_back</span>
+            <span class="text-xs uppercase tracking-widest font-semibold text-white/60 group-hover:text-white transition-colors">Voltar ao site</span>
+        </a>
+    </header>
+
+    <!-- Content -->
+    <main class="relative z-10 flex-grow flex items-center justify-center p-4">
+        <div class="w-full max-w-md">
+            
+            <!-- Logo Section -->
+            <div class="text-center mb-8 flex flex-col items-center">
+                <img src="assets/oqfjf_logo.svg" alt="O Que Fazer em JF Logo" class="h-16 w-auto mb-3 opacity-95 filter drop-shadow">
+                <h1 class="text-2xl font-slab uppercase tracking-wider text-white">Painel Administrativo</h1>
+                <p class="text-sm text-white/60 mt-1">Gerenciador de Concursos do Ecossistema</p>
+            </div>
+
+            <!-- Login Card -->
+            <div class="glass-panel rounded-3xl p-8 sm:p-10 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-rosa via-azul to-rosa"></div>
+                
+                <form id="loginForm" class="space-y-6">
+                    <div>
+                        <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-2">E-mail de Acesso</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 text-lg">mail</span>
+                            <input type="email" id="email" required
+                                class="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-rosa focus:border-transparent transition-all"
+                                placeholder="nome@oquefazeremjf.com.br">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-white/80">Senha</label>
+                            <a href="#" class="text-xs text-rosa hover:underline">Esqueceu?</a>
+                        </div>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 text-lg">lock</span>
+                            <input type="password" id="password" required
+                                class="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-rosa focus:border-transparent transition-all"
+                                placeholder="••••••••">
+                        </div>
+                    </div>
+
+                    <!-- Remember me -->
+                    <div class="flex items-center">
+                        <input type="checkbox" id="remember" class="rounded bg-white/5 border-white/10 text-azul focus:ring-0 focus:ring-offset-0 w-4 h-4 cursor-pointer">
+                        <label for="remember" class="ml-2 text-xs text-white/70 select-none cursor-pointer">Lembrar minha sessão neste dispositivo</label>
+                    </div>
+
+                    <!-- Error Alert -->
+                    <div id="errorAlert" class="hidden bg-red-500/20 border border-red-500/30 text-red-200 text-xs rounded-xl p-3.5 flex items-center gap-2.5 animate-fadeIn">
+                        <span class="material-symbols-outlined text-lg">error</span>
+                        <span id="errorMessage">Credenciais inválidas. Tente novamente.</span>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submitBtn"
+                        class="w-full bg-white text-marrom font-semibold py-3.5 px-4 rounded-xl hover:bg-rosa hover:text-azul transition-all duration-300 flex items-center justify-center gap-2 group shadow-lg hover:shadow-xl">
+                        <span>Acessar Painel</span>
+                        <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform text-lg">arrow_forward</span>
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Meta information -->
+            <p class="text-center text-xs text-white/40 mt-8">
+                &copy; 2026 O Que Fazer em JF. Todos os direitos reservados.
+            </p>
+        </div>
+    </main>
+
+    <!-- Footer decoration spacer -->
+    <div class="h-6"></div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const submitBtn = document.getElementById('submitBtn');
+            const errorAlert = document.getElementById('errorAlert');
+
+            // Visual loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `
+                <svg class="animate-spin h-5 w-5 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Autenticando...</span>
+            `;
+            errorAlert.classList.add('hidden');
+
+            // Simulate server-side delay
+            setTimeout(() => {
+                if (email && password) {
+                    // Success path
+                    localStorage.setItem('admin_logged_in', 'true');
+                    localStorage.setItem('admin_user', email);
+                    
+                    submitBtn.innerHTML = `
+                        <span class="material-symbols-outlined text-lg">done</span>
+                        <span>Sucesso! Entrando...</span>
+                    `;
+                    submitBtn.classList.remove('bg-white', 'text-marrom');
+                    submitBtn.classList.add('bg-green-500', 'text-white');
+                    
+                    setTimeout(() => {
+                        window.location.href = 'admin-hub.html';
+                    }, 800);
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `
+                        <span>Acessar Painel</span>
+                        <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform text-lg">arrow_forward</span>
+                    `;
+                    errorAlert.classList.remove('hidden');
+                }
+            }, 1200);
+        });
+    </script>
+</body>
+
+</html>
