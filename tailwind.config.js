@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -30,6 +31,7 @@ module.exports = {
         "retro": ["Titan One", "cursive"],
         "headline": ["Bringbold", "'Corben'", "serif"],
         "body": ["Outfit", "sans-serif"],
+        "staatliches": ["Staatliches", "sans-serif"],
       },
       boxShadow: {
         'hard-sm': '2px 2px 0 1px #1A1A1A',
